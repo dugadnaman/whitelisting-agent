@@ -1108,7 +1108,7 @@ def load_from_excel(
     finally:
         workbook.close()
     if not submissions:
-        raise ValueError("No WhatsApp copy found; select the matching channel or label the WhatsApp section. " + "\n".join(notes))
+        raise ValueError("No WhatsApp copy found; this workbook contains explicitly SMS/RCS/PN, planner, metadata or ambiguous content. Select the matching channel or label the WhatsApp section. " + "\n".join(notes))
     return submissions
 
 

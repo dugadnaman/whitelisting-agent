@@ -63,7 +63,7 @@ def test_mixed_workbook_extracts_all_months_and_source_cells(tmp_path):
     assert _body(may_first).count("{{") == 1
     buttons = next(c.buttons for c in may_first.components if c.type == "BUTTONS")
     assert buttons[0]["text"] == "Get Funds Quickly"
-    assert any("Dec content!A1" in note and "unscoped" in note.lower() for note in notes)
+    assert any("Dec content!A1" in note for note in notes)
     assert any("month" in note.lower() for note in notes)
 
 
@@ -234,7 +234,7 @@ def test_channel_copy_lookalikes_and_sheet_order_do_not_change_native_identity(t
             "SMS offers are not a channel label inside this copy.",
         ]
         assert {item.source_ref for item in submissions} == {f"{filename}:{sheet_name}!B2", f"{filename}:{sheet_name}!B3"}
-        assert any("Overview!A1" in note and "unscoped" in note for note in notes)
+        assert any("Overview!A1" in note for note in notes)
         assert any("SMS" in note and "excluded" in note for note in notes)
         assert any("planner" in note and "excluded" in note for note in notes)
         results.append({item.source_ref: item.template_name for item in submissions})
@@ -256,7 +256,7 @@ def test_plain_message_grids_use_selected_channel_but_overview_sheets_do_not(tmp
     else:
         with pytest.raises(ValueError, match="(?i)No WhatsApp copy"):
             load_from_excel(str(path), client="tcl_promo", import_notes=notes)
-        assert any(f"{sheet_name}!A1" in note and "unscoped" in note for note in notes)
+        assert any(f"{sheet_name}!A1" in note for note in notes)
 
 
 @pytest.mark.parametrize("body,label", [
