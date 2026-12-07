@@ -29,6 +29,12 @@ template does not send a message to a customer.**
 - **Read campaign briefs.** Import Excel/CSV files or open Jira briefs and their
   attachments. Review detected messages across worksheets, variants, and languages,
   with their original source references.
+  SMS brief and WhatsApp Excel previews include **Source coverage** notes for each
+  worksheet. These count non-empty text cells independently of copy detection and
+  list coordinates not represented in the preview, including skipped worksheets
+  and extra columns. Review those cells against the original workbook before
+  submitting; labels, metadata and other-channel content can legitimately appear.
+  Coverage does not prove that the inferred channel, language, CTA, or meaning is correct.
 - **Find templates that need work.** Compare a master catalog with the provider's
   inventory to identify approved, missing, changed, pending, or rejected templates.
 - **Request template approval.** Review message text, languages, variables, media,

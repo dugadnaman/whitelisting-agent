@@ -1020,7 +1020,7 @@ def load_from_excel(
     """Read all worksheets; only plain unlabelled grids inherit the selected WhatsApp channel."""
     import openpyxl
     from briefing_parser import split_multi_campaign_cell
-    from sms_brief import _copy, _metadata, _norm
+    from sms_brief import _source_coverage_note
 
     source_name = Path(source_name or path).name
     notes = import_notes if import_notes is not None else []
@@ -1032,14 +1032,17 @@ def load_from_excel(
         sheets = [(sheet, list(sheet.iter_rows(values_only=True))) for sheet in workbook]
         has_channel_context = _template_channel_context([(sheet.title, rows) for sheet, rows in sheets])
         for sheet, rows in sheets:
+            represented = set()
             if not rows:
                 continue
             if re.search(r"planner|calendar", sheet.title, re.IGNORECASE):
                 notes.append(f"{sheet.title}: planner/calendar worksheet excluded.")
+                notes.append(_source_coverage_note(sheet.title, rows, represented, "WhatsApp"))
                 continue
             sheet_channel = _whatsapp_import_channel(sheet.title)
             if sheet_channel and sheet_channel != "whatsapp":
                 notes.append(f"{sheet.title}: explicitly {sheet_channel.upper()} worksheet excluded, regardless of copied labels.")
+                notes.append(_source_coverage_note(sheet.title, rows, represented, "WhatsApp"))
                 continue
             headers = [str(value or "").strip() for value in rows[0]]
             if _has_whatsapp_table_headers(headers):
@@ -1073,6 +1076,13 @@ def load_from_excel(
                     if submission and submission.components:
                         submission.source_ref = canonical.get("source_ref") or f"{source_name}:{sheet.title}!{openpyxl.utils.get_column_letter(next((ci for ci, h in enumerate(headers, 1) if _has_whatsapp_table_headers([h])), 1))}{ri}"
                         submissions.append(submission)
+                        body = canonical.get("body") or _dynamic_body_value(canonical)
+                        used = {body, *(canonical.get(key) for key in ("header_text", "footer_text", "button_text", "components"))} - {None, ""}
+                        represented.update(
+                            (ri - 1, ci) for ci, value in enumerate(row)
+                            if value is not None and str(value).strip() in used
+                        )
+                notes.append(_source_coverage_note(sheet.title, rows, represented, "WhatsApp"))
                 continue
             loose = _loose_template_cells(rows, sheet.title, has_channel_context)
             cells = loose or _native_template_cells(rows, sheet.title)
@@ -1085,6 +1095,7 @@ def load_from_excel(
                     submissions.append(_build_loose_whatsapp_submission(
                         text, client, source_name, source_ref, media.get((row, col)), waba_cache, notes, language=language,
                     ))
+                    represented.add((row - 1, col - 1))
                     continue
                 variants = split_multi_campaign_cell(text)
                 for index, block in enumerate(variants, 1):
@@ -1092,21 +1103,12 @@ def load_from_excel(
                     submissions.append(_build_single_cell_card_submission(
                         block, client, source_name, ref, language, scope, media.get((row, col)), waba_cache,
                     ))
-            selected = {(row, col) for row, col, *_ in cells}
-            excluded = [
-                (ri, ci) for ri, row in enumerate(rows, 1) for ci, value in enumerate(row, 1)
-                if _copy(value) and (ri, ci) not in selected
-                and not (ci > 1 and (_metadata(row[0]) or _norm(row[0]) in {"campaign name", "campaign_name"}))
-            ]
-            if excluded:
-                refs = ", ".join(f"{sheet.title}!{openpyxl.utils.get_column_letter(col)}{row}" for row, col in excluded)
-                note = f"Excluded {len(excluded)} non-WhatsApp/unscoped copy cells (confirm channel before import): {refs}."
-                notes.append(note)
-                logger.warning(note)
+                    represented.add((row - 1, col - 1))
+            notes.append(_source_coverage_note(sheet.title, rows, represented, "WhatsApp"))
     finally:
         workbook.close()
     if not submissions:
-        raise ValueError("No WhatsApp copy found; this workbook contains explicitly SMS/RCS/PN, planner, metadata or ambiguous content. Select the matching channel or label the WhatsApp section.")
+        raise ValueError("No WhatsApp copy found; select the matching channel or label the WhatsApp section. " + "\n".join(notes))
     return submissions
 
 

@@ -200,6 +200,26 @@ def _read_sheets(path, filename):
     return sheets
 
 
+def _source_coverage_note(name, rows, represented, channel):
+    """Audit text independently of routing, language and copy-detection heuristics."""
+    source = {
+        (ri, ci) for ri, row in enumerate(rows) for ci, value in enumerate(row)
+        if isinstance(value, str) and value.strip()
+    } | represented
+    missing = source - represented
+    note = (
+        f"Source coverage ({channel}) {name}: {len(source)} text cells; "
+        f"{len(represented)} represented; {len(missing)} not represented."
+    )
+    if missing:
+        refs = ", ".join(f"{name}!{_column(ci + 1)}{ri + 1}" for ri, ci in sorted(missing))
+        note += (
+            f" Review required: {refs}. These cells were not imported; they may be labels, "
+            "metadata, other-channel content or unsupported copy. Compare with the workbook before submission."
+        )
+    return note
+
+
 def parse_brief(path: str, filename: str, *, allow_loose: bool = True) -> dict:
     """Extract SMS-scoped structures or plain message-only grids in the SMS upload context."""
     result = {"filename": filename, "sheets": [], "warnings": [], "candidates": []}
@@ -278,6 +298,9 @@ def parse_brief(path: str, filename: str, *, allow_loose: bool = True) -> dict:
                     result["warnings"].append(f"{name}: no explicitly scoped SMS copy found.")
             elif "regional" in normalized and any(_language(row[0]) for row in rows) and not any(_norm(row[0]) in {"lang", "language"} for row in rows):
                 result["warnings"].append(f"{name}: unlabelled language-row sections outside an explicit SMS block are skipped as ambiguous/non-SMS.")
+        result["warnings"].append(_source_coverage_note(
+            name, rows, {(ri, ci) for sheet, ri, ci in seen if sheet == name}, "SMS",
+        ))
         result["sheets"].append({"name": name, "candidate_count": len(result["candidates"]) - before})
     return result
 
