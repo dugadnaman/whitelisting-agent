@@ -229,14 +229,14 @@ def resolve_moengage_attributes(
     allow_ai: bool = True,
 ) -> MoEngageTemplateTranslation:
     """
-    Analyze template text and map all positional parameters ({{1}}, {{2}}, etc.)
+    Analyze template text and map positional parameters ({{1}}, [0], [1], etc.)
     to verified MoEngage user attributes (e.g. {{UserAttribute['first_name']}}).
     Executes in a single batched TypeSafe Choice call.
     """
     if not template_text or not template_text.strip():
         return MoEngageTemplateTranslation(original_text=template_text, translated_text=template_text)
 
-    var_matches = re.findall(r"\{\{\d+\}\}", template_text)
+    var_matches = re.findall(r"\{\{\d+\}\}|\[\d+\]", template_text)
     if not var_matches:
         return MoEngageTemplateTranslation(original_text=template_text, translated_text=template_text)
 

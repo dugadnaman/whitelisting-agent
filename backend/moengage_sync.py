@@ -782,7 +782,7 @@ def sync_karix_rcs_to_moengage(
                             c["cardDescription"] = trans.translated_text
                         except Exception as ex:
                             logger.debug("MoEngage attribute resolution bypassed: %s", ex)
-            elif re.search(r"\{\{\d+\}\}", card_description):
+            elif re.search(r"\{\{\d+\}\}|\[\d+\]", card_description):
                 try:
                     from moengage_resolver import resolve_moengage_attributes
 

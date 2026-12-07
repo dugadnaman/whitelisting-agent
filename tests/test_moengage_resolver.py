@@ -175,6 +175,17 @@ def test_moengage_resolver_offline_fallback():
     assert "{{1}}" not in trans.translated_text
 
 
+@pytest.mark.parametrize("allow_ai", [False, True])
+def test_rcs_indexed_variables_preserve_indices_and_repeated_mapping(attribute_provider, allow_ai):
+    text = "Dear [0], EMI [1] is due. Hello again [0]. See [10]."
+    trans = resolve_moengage_attributes(text, allow_ai=allow_ai)
+    assert [mapping.original_variable for mapping in trans.mappings] == ["[0]", "[1]", "[10]"]
+    assert trans.translated_text == (
+        "Dear {{UserAttribute['first_name']}}, EMI {{UserAttribute['emi_amount']}} is due. "
+        "Hello again {{UserAttribute['first_name']}}. See {{UserAttribute['due_date']}}."
+    )
+
+
 def test_sync_karix_rcs_to_moengage_dedup_and_attributes_integration(attribute_provider):
     """Verify sync skips semantic duplicates and resolves attributes before creation."""
     fake_karix_templates = [
@@ -198,7 +209,7 @@ def test_sync_karix_rcs_to_moengage_dedup_and_attributes_integration(attribute_p
                 "name": "tcl_new_campaign",
                 "standaloneCard": {
                     "cardTitle": "EMI Reminder",
-                    "cardDescription": "Dear {{1}}, your EMI of Rs. {{2}} is due on {{3}}.",
+                    "cardDescription": "Dear [0], your EMI of Rs. [1] is due on [2].",
                 },
             },
         },
@@ -239,7 +250,7 @@ def test_sync_karix_rcs_to_moengage_dedup_and_attributes_integration(attribute_p
         assert call_args["template_name"] == "tcl_new_campaign"
         assert "{{UserAttribute['first_name']}}" in call_args["card_description"]
         assert "{{UserAttribute['emi_amount']}}" in call_args["card_description"]
-        assert "{{1}}" not in call_args["card_description"]
+        assert "[0]" not in call_args["card_description"]
 
 
 
