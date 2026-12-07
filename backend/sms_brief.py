@@ -389,12 +389,26 @@ def _channel_blocks(name, rows, add):
         channels = {}
         for ri, row in enumerate(rows):
             if _norm(row[0]) in {"lang", "language"}:
-                channels = {c: str(v) for c, v in enumerate(row) if _channel(v) == "sms"}
+                channels = {}
+                scope = ""
+                language_col = 0
+                for c, value in enumerate(row):
+                    if _norm(value) in {"lang", "language"}:
+                        scope = ""
+                        language_col = c
+                    elif _channel(value):
+                        scope = str(value) if _channel(value) == "sms" else ""
+                    elif value is not None and str(value).strip():
+                        scope = ""
+                    if scope:
+                        channels[c] = (scope, language_col)
                 continue
             language = _language(row[0])
             if language:
-                for c, scope in channels.items():
-                    add(name, ri, c, row[c], language=language, scope=scope, kind="language_matrix")
+                for c, (scope, language_col) in channels.items():
+                    cell_language = _language(row[language_col])
+                    if cell_language:
+                        add(name, ri, c, row[c], language=cell_language, scope=scope, kind="language_matrix")
             elif any(v is not None for v in row):
                 channels = {}
         return

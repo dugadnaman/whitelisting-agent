@@ -420,6 +420,17 @@ def extract_and_strip_cta(
             continue
 
         lower_line = sline.lower()
+        # Explicit labels own their text; strip the destination before generic URL handling.
+        explicit_cta = re.match(r"^CTA\b\s*(?:Button\b)?\s*[:\-–]?\s*(.+)$", sline, re.IGNORECASE)
+        if explicit_cta:
+            raw_label = explicit_cta.group(1)
+            destination = re.search(url_pat, raw_label, re.IGNORECASE)
+            label = re.sub(url_pat, "", raw_label, flags=re.IGNORECASE).strip("*_~ {}<>[]():-–")
+            if label and len(label) <= 25 and label.lower() not in {"none", "n/a", "no cta"}:
+                extracted_btn_text = label
+                if destination:
+                    extracted_url = destination.group(1) if destination.group(1).lower().startswith(("http://", "https://")) else extracted_url or DEFAULT_CTA_URL
+                continue
 
         # 1. Standalone bracket/angle CTA button tag (e.g. CTA Button <Check Eligibility> <url> or [Know more] <url>)
         m_btn = btn_bracket_pat.match(sline)
