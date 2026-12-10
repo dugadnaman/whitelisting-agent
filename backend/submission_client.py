@@ -275,6 +275,10 @@ def _extract_provider_error(data: object) -> str:
         return str(data["Failed"])
     if data.get("errorMessage"):
         return str(data["errorMessage"])
+    if data.get("message"):
+        return str(data["message"])
+    if isinstance(data.get("response"), dict):
+        return _extract_provider_error(data["response"])
     return "Karix rejected the template or returned a malformed response. Review its components and the selected account's template list."
 
 
@@ -846,6 +850,17 @@ def _build_portal_create_body(payload: TemplateSubmission, client: str = "bajaj"
 
 def _is_duplicate_or_exists_error(err: object) -> bool:
     """Check if an error string/dict from Karix or Meta indicates the template already exists."""
+    if isinstance(err, dict):
+        return any(
+            _is_duplicate_or_exists_error(err[key])
+            for key in (
+                "Failed", "error", "errors", "errorMessage", "message", "reason",
+                "error_user_msg", "error_user_title", "error_subcode", "response",
+            )
+            if key in err
+        )
+    if isinstance(err, list):
+        return any(_is_duplicate_or_exists_error(value) for value in err)
     if not err:
         return False
     s = str(err).lower()
@@ -862,6 +877,23 @@ def _is_duplicate_or_exists_error(err: object) -> bool:
     return False
 
 
+def _duplicate_body(components: list | str) -> str:
+    """Compare message bodies literally, ignoring only whitespace."""
+    if isinstance(components, str):
+        try:
+            components = json.loads(components)
+        except ValueError:
+            return ""
+    if not isinstance(components, list):
+        return ""
+    for component in components:
+        kind = component.get("type") if isinstance(component, dict) else getattr(component, "type", None)
+        if str(kind).upper() == "BODY":
+            text = component.get("text") if isinstance(component, dict) else getattr(component, "text", None)
+            return " ".join(str(text or "").split())
+    return ""
+
+
 def _resolve_existing_template_result(
     payload: TemplateSubmission,
     client: str,
@@ -872,32 +904,76 @@ def _resolve_existing_template_result(
     """Resolve duplicates only from this account's matching live inventory."""
     reference = None
     approval = ApprovalStatus.UNKNOWN
+    inventory_error = None
+    matching_body = None
+    body = _duplicate_body(payload.components)
     try:
         rows, inventory_error = fetch_template_list(client)
         if not inventory_error:
             expected_waba = get_waba_id(client)
             expected_esme = get_esmeaddr(client)
             for row in rows:
-                if not isinstance(row, dict) or str(row.get("template_name", "")).lower() != payload.template_name.lower():
+                if not isinstance(row, dict):
                     continue
-                if row.get("language") and row["language"] != payload.language:
+                if (row.get("language") or row.get("language_code")) != payload.language:
                     continue
                 if any(row.get(key) is not None and str(row[key]) != str(expected_waba) for key in ("wabaId", "waba_id")):
                     continue
                 if row.get("esmeaddr") is not None and str(row["esmeaddr"]) not in ("0", str(expected_esme)):
                     continue
-                reference = _provider_template_id(row)
-                if reference:
-                    approval = _STATUS_MAP.get(str(row.get("template_create_status", "")).upper(), ApprovalStatus.UNKNOWN)
+                row_reference = _provider_template_id({
+                    key: row[key] for key in ("templateId", "template_id", "id", "fb_template_id")
+                    if key in row
+                })
+                if not row_reference:
+                    continue
+                row_name = str(row.get("template_name") or row.get("name") or "")
+                row_status = str(row.get("template_create_status") or row.get("status") or "UNKNOWN").upper()
+                if row_name.lower() == payload.template_name.lower():
+                    reference = row_reference
+                    approval = _STATUS_MAP.get(row_status, ApprovalStatus.UNKNOWN)
                     break
+                components = row.get("components") or [{"type": "BODY", "text": row.get("body") or row.get("body_text") or row.get("template_text")}]
+                if body and _duplicate_body(components) == body:
+                    matching_body = (row_name, row_status)
     except (requests.RequestException, OSError, ValueError, TypeError):
-        pass
+        inventory_error = "Live inventory lookup failed."
+    if reference:
+        error = "Template already exists; verified its live provider record."
+    else:
+        provider_error = _extract_provider_error(err_msg)
+        reported_content = "content" in provider_error.lower() and (
+            "already" in provider_error.lower() or "duplicate" in provider_error.lower()
+        )
+        error = (
+            "Karix did not accept this template because it reported duplicate message content. "
+            if reported_content else
+            "Karix did not accept this template because it reported a duplicate. "
+        )
+        error += "Your new template is not confirmed as registered. "
+        if inventory_error:
+            error += "We could not check the existing templates because the live list is unavailable. "
+        else:
+            error += "We could not find this template name with a provider ID in this account. "
+            if matching_body:
+                error += (
+                    f"Existing template '{matching_body[0]}' has the same message body "
+                    f"(status: {matching_body[1]}). Check its header and buttons before reusing it. "
+                )
+                if not reported_content:
+                    error += "Karix did not say whether this content match caused the rejection. "
+            else:
+                error += "We could not verify an exact message-body match. "
+        error += (
+            "We cannot force Karix to approve it. Review the existing template or ask Karix support "
+            f"to explain the conflict before trying again. Provider message: {provider_error}"
+        )
     return SubmissionResult(
         source_ref=payload.source_ref,
         template_name=payload.template_name,
-        status=SubmissionStatus.DUPLICATE,
+        status=SubmissionStatus.DUPLICATE if reference else SubmissionStatus.FAILED,
         provider_ref_id=reference,
-        error="Template already exists; verified its live provider record." if reference else "Template already exists. Refresh the selected account's template list to inspect its provider ID and approval status.",
+        error=error,
         provider_response=provider_resp,
         approval_status=approval,
         client=client,

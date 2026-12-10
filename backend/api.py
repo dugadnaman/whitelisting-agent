@@ -2027,18 +2027,28 @@ async def _submit_wa_batch(
 
     to_submit = []
     duplicate_entries = []
-    seen_in_batch: set[str] = set()
+    seen_in_batch: set[tuple[str, str]] = set()
     results_by_index: list[dict | None] = [None] * len(subs)
 
     live_map = {}
     if skip_duplicates:
         live_templates = fetch_whatsapp_templates(client=acc)
-        live_map = {
-            (lt.get("template_name") or "").strip().lower(): lt for lt in live_templates if lt.get("template_name")
-        }
+        expected_waba = str(get_waba_id(acc))
+        for template in live_templates:
+            name = str(template.get("template_name") or template.get("name") or "").strip().lower()
+            language = template.get("language") or template.get("language_code")
+            reference = template.get("fb_template_id") or template.get("id")
+            if not name or not language or not reference:
+                continue
+            if any(
+                template.get(key) is not None and str(template[key]) != expected_waba
+                for key in ("wabaId", "waba_id")
+            ):
+                continue
+            live_map[(name, language)] = template
 
     for idx, s in enumerate(subs):
-        name_key = s.template_name.strip().lower()
+        name_key = (s.template_name.strip().lower(), s.language)
         if skip_duplicates and name_key in live_map:
             live_obj = live_map[name_key]
             status_str = str(live_obj.get("template_create_status") or live_obj.get("status", "APPROVED")).upper()

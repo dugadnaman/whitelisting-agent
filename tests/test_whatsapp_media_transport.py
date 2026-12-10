@@ -500,10 +500,14 @@ def test_duplicate_does_not_fabricate_provider_identity_or_approval(provider, mo
     provider.routes["/portal/create" if portal else "/official/local-TCL_PROMO-waba"] = (
         http, {"Failed": "Template already exists"},
     )
+    provider.routes["/portal/getAllTemplates"] = (503, {"error": "offline"})
+    provider.routes[("GET", "/official/local-TCL_PROMO-waba")] = (503, {"error": "offline"})
     result = submit(submission())
-    assert result.status == SubmissionStatus.DUPLICATE
+    assert result.status == SubmissionStatus.FAILED
     assert result.provider_ref_id is None
     assert result.approval_status.value == "unknown"
+    assert "Your new template is not confirmed as registered" in result.error
+    assert "live list is unavailable" in result.error
     assert len(create_calls(provider)) == 1
 
 
@@ -523,7 +527,7 @@ def test_duplicate_reconciles_only_verified_live_provider_record(provider, appro
 
 @pytest.mark.parametrize("different", [
     {"template_name": "other_campaign"}, {"language": "hi"}, {"waba_id": "local-TCHFL-waba"},
-    {"esmeaddr": "other-account"}, {"fb_template_id": None},
+    {"esmeaddr": "other-account"}, {"fb_template_id": None}, {"language": None},
 ])
 def test_duplicate_cannot_adopt_an_unrelated_or_unverifiable_record(provider, different):
     provider.routes["/official/local-TCL_PROMO-waba"] = (409, {"Failed": "Template already exists"})
@@ -531,7 +535,7 @@ def test_duplicate_cannot_adopt_an_unrelated_or_unverifiable_record(provider, di
            "esmeaddr": 0, "fb_template_id": "existing-verified-id", "template_create_status": "APPROVED", **different}
     provider.routes[("GET", "/official/local-TCL_PROMO-waba")] = (200, {"response": {"templates": [row]}})
     result = submit(submission())
-    assert result.status == SubmissionStatus.DUPLICATE
+    assert result.status == SubmissionStatus.FAILED
     assert result.provider_ref_id is None
     assert result.approval_status.value == "unknown"
     assert len(create_calls(provider)) == 1
