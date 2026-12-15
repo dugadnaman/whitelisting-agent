@@ -37,7 +37,7 @@ function formatMessageContent(content: string) {
         elements.push(
           <pre
             key={`code-${idx}`}
-            className="my-2 p-3 bg-gray-900 text-gray-100 rounded-lg text-xs font-mono overflow-x-auto whitespace-pre-wrap selection:bg-blue-600"
+            className="my-2 p-3 bg-gray-900 text-gray-100 rounded-lg text-xs font-mono overflow-x-auto whitespace-pre-wrap selection:bg-brand-600"
           >
             <code>{codeBuffer.join('\n')}</code>
           </pre>
@@ -352,7 +352,7 @@ export default function ChatWidget() {
                               className="inline-flex items-center gap-2 px-2 py-1 bg-gray-50 text-gray-600 border border-gray-200 rounded text-xs font-mono"
                             >
                               <span>{act.tool}</span>
-                              {act.target && <span className="text-blue-500">({act.target})</span>}
+                              {act.target && <span className="text-brand-500">({act.target})</span>}
                             </span>
                           ))}
                         </div>

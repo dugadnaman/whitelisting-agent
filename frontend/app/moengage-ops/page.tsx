@@ -274,7 +274,7 @@ export default function MoEngageOpsPage() {
               aria-pressed={mode === m}
               className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 px-3 py-1.5 rounded-lg text-sm font-medium capitalize transition-colors ${
                 mode === m
-                  ? 'bg-blue-600 text-white '
+                  ? 'bg-brand-600 text-white '
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -539,7 +539,7 @@ export default function MoEngageOpsPage() {
                   onClick={() => setSelectedWs(ws)}
                   className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
                     selectedWs?.vertical === ws.vertical
-                      ? 'bg-blue-600 text-white'
+                      ? 'bg-brand-600 text-white'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
                 >

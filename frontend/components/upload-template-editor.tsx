@@ -126,7 +126,7 @@ export function UploadOriginalSource({ preview, channel }: { preview: TemplatePr
 }
 
 function Field({ label, value, onChange, multiline = false, onBlur }: { label: string; value: string; onChange: (value: string) => void; multiline?: boolean; onBlur?: () => void }) {
-  const className = 'mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500';
+  const className = 'mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500';
   return <label className="block text-xs text-gray-600">{label}{multiline
     ? <textarea aria-label={label} dir="auto" rows={4} value={value} onChange={(event) => onChange(event.target.value)} onBlur={onBlur} className={className} />
     : <input aria-label={label} dir="auto" value={value} onChange={(event) => onChange(event.target.value)} onBlur={onBlur} className={className} />}</label>;
@@ -135,7 +135,7 @@ function Field({ label, value, onChange, multiline = false, onBlur }: { label: s
 function ButtonsEditor({ buttons, onChange, rcs = false }: { buttons: Row[]; onChange: (value: Row[]) => void; rcs?: boolean }) {
   const update = (index: number, patch: Row) => onChange(buttons.map((button, i) => i === index ? { ...button, ...patch } : button));
   return <section aria-label="Edit buttons" className="space-y-3 border-t border-gray-200 pt-3">
-    <div className="flex items-center justify-between gap-3"><h4 className="text-xs font-medium text-gray-700">Buttons</h4><button type="button" disabled={buttons.length >= (rcs ? 11 : 10)} className="text-sm font-medium text-blue-700" onClick={() => onChange([...buttons, rcs ? { suggestionType: 'url_action', text: '', url: '' } : { type: 'URL', text: '', url: '' }])}>+ Add button</button></div>
+    <div className="flex items-center justify-between gap-3"><h4 className="text-xs font-medium text-gray-700">Buttons</h4><button type="button" disabled={buttons.length >= (rcs ? 11 : 10)} className="text-sm font-medium text-brand-700" onClick={() => onChange([...buttons, rcs ? { suggestionType: 'url_action', text: '', url: '' } : { type: 'URL', text: '', url: '' }])}>+ Add button</button></div>
     {buttons.map((button, index) => <fieldset key={index} className="space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
       <legend className="px-1 text-xs font-medium">Button {index + 1}</legend>
       <div className="grid gap-3 sm:grid-cols-2">

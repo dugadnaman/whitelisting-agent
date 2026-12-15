@@ -1424,7 +1424,7 @@ export default function WorkManagementPage() {
                   {selectedAssignee !== 'ALL' && (
                     <button
                       onClick={() => setSelectedAssignee('ALL')}
-                      className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 px-2.5 py-1 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors flex flex-wrap items-center gap-1 "
+                      className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 px-2.5 py-1 rounded-lg bg-brand-600 text-white font-medium hover:bg-brand-700 transition-colors flex flex-wrap items-center gap-1 "
                     >
                       Filtered: {selectedAssignee} <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m6 6 12 12M18 6 6 18" /></svg>
                     </button>
@@ -1612,7 +1612,7 @@ export default function WorkManagementPage() {
                                 onClick={() => setSelectedAssignee(isSelected ? 'ALL' : u.name)}
                                 className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 px-2 py-1 rounded text-sm font-medium transition-colors ${
                                   isSelected
-                                    ? 'bg-blue-600 text-white'
+                                    ? 'bg-brand-600 text-white'
                                     : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
                                 }`}
                                 title="Filter ticket list to this assignee"
@@ -1875,7 +1875,7 @@ export default function WorkManagementPage() {
                 value={selectedChannel}
                 aria-label="Ticket channel"
                 onChange={(e) => setSelectedChannel(e.target.value)}
-                className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm font-medium bg-white text-gray-700  focus:ring-2 focus:ring-blue-500"
+                className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm font-medium bg-white text-gray-700  focus:ring-2 focus:ring-brand-500"
               >
                 <option value="ALL">All channels</option>
                 <option value="WhatsApp">WhatsApp</option>
@@ -1959,7 +1959,7 @@ export default function WorkManagementPage() {
                   selectedTimeline === tab.id
                     ? tab.isAlert
                       ? 'bg-red-600 text-white '
-                      : 'bg-blue-600 text-white '
+                      : 'bg-brand-600 text-white '
                     : tab.isAlert
                     ? (data?.timeline_counts.OVERDUE || 0) > 0
                       ? 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 font-medium'
@@ -3034,13 +3034,13 @@ export default function WorkManagementPage() {
 
                 {/* Channel 2: Direct Outbound Email */}
                 <label className={`p-3 rounded-lg border flex items-start gap-3 cursor-pointer transition-colors ${
-                  sendDirectEmail ? 'bg-white border-gray-500 ring-2 ring-blue-50 ' : 'bg-gray-100/60 border-gray-200 opacity-60'
+                  sendDirectEmail ? 'bg-white border-gray-500 ring-2 ring-brand-50 ' : 'bg-gray-100/60 border-gray-200 opacity-60'
                 }`}>
                   <input
                     type="checkbox"
                     checked={sendDirectEmail}
                     onChange={(e) => setSendDirectEmail(e.target.checked)}
-                    className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 mt-0.5 rounded text-gray-600 focus:ring-blue-500"
+                    className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 mt-0.5 rounded text-gray-600 focus:ring-brand-500"
                   />
                   <div>
                     <span className="font-medium text-gray-900 block flex flex-wrap items-center gap-1">

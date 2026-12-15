@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useApp } from '@/lib/context';
 import { canUseApparelAttribution } from '@/lib/apparel-attribution';
+import DestinationSwitcher from '@/components/DestinationSwitcher';
 
 type NavLink = {
   href: string;
@@ -137,7 +138,13 @@ const GROUP_TITLES: Record<NavLink['group'], string> = {
   workspace: 'Workspace',
 };
 
-export default function Nav() {
+export default function Nav({
+  collapsed = false,
+  onToggleCollapse,
+}: {
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+}) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   useEffect(() => { setMobileOpen(false); }, [pathname]);
@@ -178,7 +185,7 @@ export default function Nav() {
         <img src="/logo.svg" alt="Attributics" className="w-7 h-7 rounded-lg shadow-xs shrink-0" />
         <span className="font-medium text-gray-900 truncate">Attributics</span>
       </div>
-      <button id="workspace-menu-toggle" type="button" aria-controls="workspace-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)} className="shrink-0 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 focus-visible:ring-2 focus-visible:ring-blue-500">Menu</button>
+      <button id="workspace-menu-toggle" type="button" aria-controls="workspace-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)} className="shrink-0 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 focus-visible:ring-2 focus-visible:ring-brand-500">Menu</button>
     </header>
     {mobileOpen && <button type="button" aria-label="Close navigation" onClick={() => { setMobileOpen(false); document.getElementById('workspace-menu-toggle')?.focus(); }} className="md:hidden fixed inset-0 z-40 bg-black/30" />}
     <aside id="workspace-navigation" aria-label="Workspace navigation" role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined} onKeyDown={(event) => {
@@ -195,29 +202,50 @@ export default function Nav() {
           (event.shiftKey ? last : first)?.focus();
         }
       }
-    }} className={`fixed top-0 left-0 w-64 h-dvh overflow-y-auto bg-gray-100 border-r border-gray-200 flex-col z-50 md:z-30 ${mobileOpen ? 'flex' : 'hidden md:flex'}`}>
+    }} className={`fixed top-0 left-0 w-64 ${collapsed ? 'md:w-[72px]' : 'md:w-64'} h-dvh overflow-y-auto overflow-x-hidden bg-gray-100 border-r border-gray-200 flex-col z-50 md:z-30 transition-[width] duration-200 ${mobileOpen ? 'flex' : 'hidden md:flex'}`}>
       <button id="workspace-navigation-close" type="button" onClick={() => { setMobileOpen(false); document.getElementById('workspace-menu-toggle')?.focus(); }} className="md:hidden self-end rounded-lg border border-gray-200 m-3 px-3 py-2 text-sm font-medium">Close navigation</button>
-      <div className="px-6 py-5">
-        <div className="flex items-center gap-2.5">
-          <img src="/logo.svg" alt="" className="w-8 h-8 rounded-lg shrink-0" />
-          <div>
-            <div className="text-base font-medium text-gray-900 leading-tight">Attributics</div>
-            <div className="text-xs text-gray-500 leading-relaxed mt-0.5">Campaign operations</div>
+
+      {/* Brand + Collapse Toggle */}
+      <div className={collapsed ? 'px-4 py-5 md:flex md:flex-col md:items-center md:gap-2.5' : 'px-4 py-5 flex items-center justify-between gap-2'}>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <img src="/logo.svg" alt="Attributics" className="w-8 h-8 rounded-lg shrink-0" />
+          <div className={collapsed ? 'min-w-0 md:hidden' : 'min-w-0'}>
+            <div className="text-base font-medium text-gray-900 leading-tight truncate">Attributics</div>
+            <div className="text-xs text-gray-500 leading-relaxed mt-0.5 truncate">Campaign operations</div>
           </div>
         </div>
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="hidden md:inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 hover:bg-white hover:text-gray-900 transition-colors"
+          >
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              {collapsed ? <path d="M8 5l5 5-5 5" /> : <path d="M12 5l-5 5 5 5" />}
+            </svg>
+          </button>
+        )}
       </div>
+
+      {/* Unified Workspace / Destination Switcher */}
+      <DestinationSwitcher collapsed={collapsed} />
 
       {/* Navigation Links */}
       <nav className="flex-1 px-3 pb-4 space-y-5" aria-label="Main navigation">
-        {groups.map((groupKey) => {
+        {groups.map((groupKey, groupIdx) => {
           const groupItems = visibleLinks.filter((link) => link.group === groupKey);
           if (!groupItems.length && groupKey !== 'workspace') return null;
 
           return (
             <div key={groupKey} className="space-y-1">
-              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+              <div className={collapsed ? 'px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500 md:hidden' : 'px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500'}>
                 {GROUP_TITLES[groupKey]}
               </div>
+              {collapsed && groupIdx > 0 && (
+                <div className="hidden md:block mx-2 my-2 border-t border-gray-200" aria-hidden="true" />
+              )}
               {groupItems.map((link) => {
                 const isApparelCampaigns = link.href === '/moengage-campaigns' && isApparelScope;
                 const href = isApparelCampaigns ? '/apparel/campaigns' : link.href;
@@ -229,14 +257,18 @@ export default function Nav() {
                     href={href}
                     onClick={() => setMobileOpen(false)}
                     aria-current={active ? 'page' : undefined}
+                    title={collapsed ? label : undefined}
+                    aria-label={collapsed ? label : undefined}
                     className={`workspace-nav-link flex items-center gap-2.5 px-3 py-2 md:py-1.5 rounded-lg text-sm transition-colors ${
+                      collapsed ? 'md:justify-center md:px-0' : ''
+                    } ${
                       active
                         ? 'font-medium bg-white text-gray-900 shadow-xs'
                         : 'font-normal text-gray-700 hover:bg-white/70 hover:text-gray-900'
                     }`}
                   >
-                    <span aria-hidden="true" className={`shrink-0 ${active ? 'text-blue-700' : 'text-gray-500'}`}>{link.icon}</span>
-                    <span className="truncate">{label}</span>
+                    <span aria-hidden="true" className={`shrink-0 ${active ? 'text-brand-700' : 'text-gray-500'}`}>{link.icon}</span>
+                    <span className={collapsed ? 'truncate md:hidden' : 'truncate'}>{label}</span>
                   </Link>
                 );
               })}
@@ -244,19 +276,23 @@ export default function Nav() {
               {groupKey === 'workspace' && (
                 <button
                   type="button"
+                  title={collapsed ? 'AI Copilot (⌘K)' : undefined}
+                  aria-label={collapsed ? 'Open AI Copilot (⌘K)' : undefined}
                   onClick={() => {
                     setMobileOpen(false);
                     window.dispatchEvent(new CustomEvent('toggle-copilot'));
                   }}
-                  className="workspace-nav-link w-full flex items-center justify-between px-3 py-2 md:py-1.5 rounded-lg text-sm font-normal text-gray-700 hover:bg-white/70 hover:text-gray-900 transition-colors text-left"
+                  className={`workspace-nav-link w-full flex items-center justify-between px-3 py-2 md:py-1.5 rounded-lg text-sm font-normal text-gray-700 hover:bg-white/70 hover:text-gray-900 transition-colors text-left ${
+                    collapsed ? 'md:justify-center md:px-0' : ''
+                  }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <svg aria-hidden="true" width="18" height="18" className="shrink-0 text-gray-500" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <path d="M3 4h14v10H8l-5 3V4Z" />
                     </svg>
-                    <span className="truncate">AI Copilot</span>
+                    <span className={collapsed ? 'truncate md:hidden' : 'truncate'}>AI Copilot</span>
                   </span>
-                  <kbd className="px-1.5 py-0.5 bg-white text-xs text-gray-500 rounded font-mono border border-gray-200">
+                  <kbd className={collapsed ? 'px-1.5 py-0.5 bg-white text-xs text-gray-500 rounded font-mono border border-gray-200 md:hidden' : 'px-1.5 py-0.5 bg-white text-xs text-gray-500 rounded font-mono border border-gray-200'}>
                     ⌘K
                   </kbd>
                 </button>
@@ -266,14 +302,14 @@ export default function Nav() {
         })}
       </nav>
 
-      {/* Active User Card & Workspace */}
-      <div className="p-4 border-t border-gray-200 space-y-3">
-        <div className="flex items-center justify-between">
+      {/* Active User Card */}
+      <div className="p-3 border-t border-gray-200">
+        <div className={collapsed ? 'flex items-center justify-between md:flex-col md:gap-2' : 'flex items-center justify-between gap-2'}>
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-gray-200 text-gray-700 font-medium text-sm flex items-center justify-center shrink-0">
+            <div title={`${currentUser?.name || user || 'Operator'} (${account})`} className="w-8 h-8 rounded-lg bg-gray-200 text-gray-700 font-medium text-sm flex items-center justify-center shrink-0">
               {(currentUser?.name || user || 'U').charAt(0).toUpperCase()}
             </div>
-            <div className="min-w-0">
+            <div className={collapsed ? 'min-w-0 md:hidden' : 'min-w-0'}>
               <p className="text-xs font-medium text-gray-900 truncate">
                 {currentUser?.name || user || 'Operator'}
               </p>
@@ -285,18 +321,16 @@ export default function Nav() {
           <button
             type="button"
             onClick={logout}
-            className="text-xs font-medium text-gray-600 hover:text-red-700 hover:bg-red-50 px-2 py-2 rounded-lg transition-colors shrink-0"
-            title="Sign out of account"
+            className="text-xs font-medium text-gray-600 hover:text-red-700 hover:bg-red-50 p-1.5 rounded-lg transition-colors shrink-0"
+            title="Sign out"
+            aria-label="Sign out"
           >
-            Sign out
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
           </button>
-        </div>
-
-        <div className="flex items-center justify-between text-xs text-gray-500 pt-2 border-t border-gray-200">
-          <span>Workspace</span>
-          <span className="font-mono font-medium text-gray-700 text-xs">
-            {account === 'all' ? 'all' : account}
-          </span>
         </div>
       </div>
     </aside>

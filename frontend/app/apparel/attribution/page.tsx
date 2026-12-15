@@ -85,7 +85,7 @@ export default function ApparelAttributionPage() {
         <div className={`${panel} border-red-200`}>
           <h1 className="text-xl font-medium text-gray-900">Apparel Attribution access denied</h1>
           <p className="mt-2 text-sm text-gray-600">This workspace is restricted to authorised Apparel operators and admins. A platform superadmin must select Apparel in the account selector before opening it.</p>
-          <Link href="/" className="mt-4 inline-block text-sm font-medium text-blue-600">Return to your dashboard</Link>
+          <Link href="/" className="mt-4 inline-block text-sm font-medium text-brand-600">Return to your dashboard</Link>
         </div>
       </div>
     );
@@ -571,16 +571,16 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
 
       {/* Clean Tab Navigation */}
       <nav aria-label="Attribution views" role="tablist" className="flex gap-1 border-b border-gray-200 overflow-x-auto whitespace-nowrap">
-        <button type="button" role="tab" aria-selected={activeTab === 'run'} onClick={() => setActiveTab('run')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'run' ? 'border-blue-600 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
+        <button type="button" role="tab" aria-selected={activeTab === 'run'} onClick={() => setActiveTab('run')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'run' ? 'border-brand-600 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
           Run attribution
-          {pollingId && <span className="ml-2 inline-block h-2 w-2 rounded-full bg-blue-600" aria-label="Run in progress" />}
+          {pollingId && <span className="ml-2 inline-block h-2 w-2 rounded-full bg-brand-600" aria-label="Run in progress" />}
         </button>
-        <button type="button" role="tab" aria-selected={activeTab === 'history'} onClick={() => setActiveTab('history')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'history' ? 'border-blue-600 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
+        <button type="button" role="tab" aria-selected={activeTab === 'history'} onClick={() => setActiveTab('history')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'history' ? 'border-brand-600 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
           Run history
           <span className="ml-1.5 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">{jobs.length}</span>
         </button>
         {isAdmin && (
-          <button type="button" role="tab" aria-selected={activeTab === 'setup'} onClick={() => setActiveTab('setup')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'setup' ? 'border-blue-600 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
+          <button type="button" role="tab" aria-selected={activeTab === 'setup'} onClick={() => setActiveTab('setup')} className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'setup' ? 'border-brand-600 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>
             Setup
             <span className="ml-1.5 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">Admin</span>
           </button>
@@ -594,7 +594,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
           <section className={panel} aria-labelledby="selection-heading">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">1</span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">1</span>
                 <div>
                   <h2 id="selection-heading" className="text-base font-medium text-gray-900">Select campaigns</h2>
                   <p className="text-xs text-gray-500">Filter by channel, brand, and campaign sent date. Each row keeps its own goal window.</p>
@@ -614,7 +614,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                   <span className="text-sm font-medium text-gray-700">Channels</span>
                   <button
                     type="button"
-                    className="text-xs font-medium text-blue-600 hover:underline disabled:opacity-50"
+                    className="text-xs font-medium text-brand-600 hover:underline disabled:opacity-50"
                     onClick={() => setChannels(allChannelsSelected ? [] : [...ATTRIBUTION_CHANNELS])}
                   >
                     {allChannelsSelected ? 'Clear' : 'Select all'}
@@ -630,7 +630,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                         aria-pressed={active}
                         onClick={() => setChannels((old) => old.includes(value) ? old.filter((item) => item !== value) : [...old, value])}
                         className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 ${
-                          active ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                          active ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                         }`}
                       >
                         {value}
@@ -647,7 +647,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                   {supportedSheetBrands.length > 0 && (
                     <button
                       type="button"
-                      className="text-xs font-medium text-blue-600 hover:underline disabled:opacity-50"
+                      className="text-xs font-medium text-brand-600 hover:underline disabled:opacity-50"
                       onClick={() => setBrands(allSupportedBrandsSelected ? [] : [...supportedSheetBrands])}
                     >
                       {allSupportedBrandsSelected ? 'Clear' : 'Select all'}
@@ -670,7 +670,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                             !supported
                               ? 'border-gray-200 bg-gray-50 text-gray-400'
                               : active
-                                ? 'border-blue-600 bg-blue-600 text-white'
+                                ? 'border-brand-600 bg-brand-600 text-white'
                                 : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                           }`}
                         >
@@ -703,7 +703,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                           onClick={() => setAgiplTarget(brand)}
                           className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 ${
                             active
-                              ? 'border-blue-600 bg-blue-600 text-white'
+                              ? 'border-brand-600 bg-brand-600 text-white'
                               : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                           }`}
                         >
@@ -763,7 +763,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                       <input type="number" min="1" max="10000" step="1" placeholder="All matching rows" value={rowLimit} onChange={(event) => setRowLimit(event.target.value)} className={`${input} mt-1`} />
                     </label>
                     <label className="flex items-start gap-2.5 pt-1 text-sm text-gray-700 sm:pt-5">
-                      <input type="checkbox" checked={overwrite} onChange={(event) => setOverwrite(event.target.checked)} className="mt-0.5 h-4 w-4 accent-blue-600" />
+                      <input type="checkbox" checked={overwrite} onChange={(event) => setOverwrite(event.target.checked)} className="mt-0.5 h-4 w-4 accent-brand-600" />
                       <span>
                         <span className="font-medium block">Re-run completed rows (overwrite)</span>
                         <span className="mt-0.5 block text-xs text-gray-500">Off by default — existing sheet results are preserved.</span>
@@ -798,7 +798,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
             <section className={panel} aria-labelledby="preview-heading">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">2</span>
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">2</span>
                   <div>
                     <h2 id="preview-heading" className="text-base font-medium text-gray-900">Preview &amp; run</h2>
                     <p className="text-xs text-gray-500">
@@ -875,7 +875,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
             <section className={panel} aria-labelledby="job-heading">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">3</span>
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">3</span>
                   <div>
                     <h2 id="job-heading" className="text-base font-medium text-gray-900">Run progress &amp; results</h2>
                     {selectedJob && (
@@ -910,7 +910,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
               {selectedJob && (
                 <>
                   <div className="mt-4 flex items-center gap-3">
-                    <progress aria-label="Attribution job progress" value={selectedJob.progress} max="100" className="h-2.5 w-full accent-blue-600" />
+                    <progress aria-label="Attribution job progress" value={selectedJob.progress} max="100" className="h-2.5 w-full accent-brand-600" />
                     <span className="workspace-number text-xs font-semibold text-gray-700">{selectedJob.progress}%</span>
                   </div>
 
@@ -1001,7 +1001,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                 </thead>
                 <tbody>
                   {jobs.map((job) => (
-                    <tr key={job.job_id} className={`border-b border-gray-100 last:border-b-0 ${selectedId === job.job_id ? 'bg-blue-50/40' : ''}`}>
+                    <tr key={job.job_id} className={`border-b border-gray-100 last:border-b-0 ${selectedId === job.job_id ? 'bg-brand-50/40' : ''}`}>
                       <td className="whitespace-nowrap px-3 py-2.5">{new Date(job.created_at).toLocaleString()}</td>
                       <td className="px-3 py-2.5">
                         {job.filename}

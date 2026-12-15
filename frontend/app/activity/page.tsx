@@ -327,7 +327,7 @@ export default function ActivityLogsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search user, action or template"
-              className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-gray-500 outline-none"
+              className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-gray-500 outline-none"
             />
           </div>
 
@@ -378,7 +378,7 @@ export default function ActivityLogsPage() {
               value={filterUser}
               aria-label="Filter by team member"
               onChange={(e) => setFilterUser(e.target.value)}
-              className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 text-sm bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none font-medium"
+              className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 text-sm bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:ring-2 focus:ring-brand-500 outline-none font-medium"
             >
               <option value="all">All team members</option>
               {users.map((u) => (
@@ -393,7 +393,7 @@ export default function ActivityLogsPage() {
               value={filterAction}
               aria-label="Filter by action"
               onChange={(e) => setFilterAction(e.target.value)}
-              className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 text-sm bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none font-medium"
+              className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 text-sm bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:ring-2 focus:ring-brand-500 outline-none font-medium"
             >
               <option value="all">All action types</option>
               <option value="TEMPLATE_SUBMISSION">Template submission</option>
@@ -411,7 +411,7 @@ export default function ActivityLogsPage() {
               value={filterAccount}
               aria-label="Filter by account"
               onChange={(e) => setFilterAccount(e.target.value)}
-              className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 text-sm bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none font-medium"
+              className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 text-sm bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:ring-2 focus:ring-brand-500 outline-none font-medium"
             >
               <option value="all">All accounts</option>
               {accounts.map((acc) => (
@@ -425,7 +425,7 @@ export default function ActivityLogsPage() {
               value={filterChannel}
               aria-label="Filter by channel"
               onChange={(e) => setFilterChannel(e.target.value)}
-              className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 text-sm bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none font-medium"
+              className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 text-sm bg-white border border-gray-300 rounded-lg px-3 py-2 text-gray-700 focus:ring-2 focus:ring-brand-500 outline-none font-medium"
             >
               <option value="all">All channels</option>
               <option value="whatsapp">WhatsApp</option>
@@ -439,7 +439,7 @@ export default function ActivityLogsPage() {
                 type="checkbox"
                 checked={autoRefresh}
                 onChange={(e) => setAutoRefresh(e.target.checked)}
-                className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 rounded border-gray-300 text-gray-600 focus:ring-blue-500"
+                className="min-w-0 max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 rounded border-gray-300 text-gray-600 focus:ring-brand-500"
               />
               <span>Auto-refresh · 15 seconds</span>
             </label>
@@ -736,7 +736,7 @@ export default function ActivityLogsPage() {
             <div className="pt-2 flex justify-end">
               <button
                 onClick={() => setSelectedLog(null)}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-sm transition-colors"
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-medium text-sm transition-colors"
               >
                 Close
               </button>

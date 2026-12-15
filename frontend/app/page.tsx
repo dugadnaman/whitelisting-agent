@@ -683,7 +683,7 @@ export default function DashboardPage() {
               </button>
             )}
             <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-gray-600">
-              <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+              <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} className="rounded border-gray-300 text-brand-600 focus:ring-brand-500" />
               Auto-refresh
               <span className="sr-only">Read stored approval updates without re-submitting or fetching the full provider inventory</span>
             </label>
@@ -701,7 +701,7 @@ export default function DashboardPage() {
               <p className="mt-1.5 text-sm leading-relaxed text-gray-600">
                 Pull approved Karix RCS templates into one selected destination. Duplicate detection and sender mapping stay scoped to that workspace.
               </p>
-              <a href="/settings" className="mt-2.5 inline-block text-sm font-medium text-blue-700 hover:underline">MoEngage connection settings →</a>
+              <a href="/settings" className="mt-2.5 inline-block text-sm font-medium text-brand-700 hover:underline">MoEngage connection settings →</a>
             </div>
             <div className="flex min-w-0 flex-col gap-2.5 lg:w-96 lg:shrink-0">
               <label className="text-sm font-medium text-gray-700" htmlFor="rcs-bot-filter">Source Karix RCS Bot ID</label>
@@ -763,7 +763,7 @@ export default function DashboardPage() {
               <button
                 onClick={handleSyncRcsToMoEngage}
                 disabled={syncBusy || !syncDestinationReady}
-                className="mt-1 px-4 py-2.5 rounded-lg text-sm font-medium bg-blue-700 text-white hover:bg-blue-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                className="mt-1 px-4 py-2.5 rounded-lg text-sm font-medium bg-brand-700 text-white hover:bg-brand-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 {syncingRcs ? (
                   <>
@@ -838,7 +838,7 @@ export default function DashboardPage() {
                 onClick={() => setStatusFilter(active ? '' : card.statusValue)}
                 aria-pressed={active}
                 className={`rounded-xl border bg-white p-4 text-left transition-colors ${
-                  active ? 'border-blue-400 bg-blue-50/40 ring-1 ring-blue-200' : 'border-gray-200 hover:border-gray-400'
+                  active ? 'border-brand-400 bg-brand-50/40 ring-1 ring-brand-200' : 'border-gray-200 hover:border-gray-400'
                 }`}
                 title={card.statusValue ? `Filter table: ${card.label}` : 'Show all'}
               >
@@ -849,7 +849,7 @@ export default function DashboardPage() {
                 <span className="workspace-number mt-3 block text-3xl font-medium text-gray-900">
                   {statsLoading ? <span className="block h-9 w-14 rounded bg-gray-100" aria-label="Loading count" /> : stats ? card.value.toLocaleString() : '—'}
                 </span>
-                <span className={`mt-2 block text-xs ${active ? 'text-blue-700' : 'text-gray-500'}`}>
+                <span className={`mt-2 block text-xs ${active ? 'text-brand-700' : 'text-gray-500'}`}>
                   {active ? 'Filter applied' : card.statusValue ? 'View templates →' : 'View all templates →'}
                 </span>
               </button>
@@ -902,12 +902,12 @@ export default function DashboardPage() {
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder={channel === 'whatsapp' ? 'Template name or reference ID' : channel === 'rcs' ? 'Name, template ID, or bot' : 'Sender, ACK ID, or destination'}
-                  className="workspace-search w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="workspace-search w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 />
               </div>
               <div className="min-w-0 flex-1 basis-40">
                 <label htmlFor="inventory-status" className="mb-1.5 block text-sm font-medium text-gray-700">Status</label>
-                <select id="inventory-status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                <select id="inventory-status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100">
                   <option value="">All Statuses</option>
                   {channel === 'whatsapp' ? (
                     <>
@@ -929,7 +929,7 @@ export default function DashboardPage() {
               </div>
               <div className="min-w-0 flex-1 basis-40">
                 <label htmlFor="inventory-operator" className="mb-1.5 block text-sm font-medium text-gray-700">Submitted by</label>
-                <select id="inventory-operator" value={operatorFilter} onChange={e => setOperatorFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                <select id="inventory-operator" value={operatorFilter} onChange={e => setOperatorFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100">
                   <option value="all">All Operators</option>
                   {operatorFilter !== 'all' && !operators.includes(operatorFilter) && <option value={operatorFilter}>{operatorFilter}</option>}
                   {operators.map(op => <option key={op} value={op}>{op}</option>)}
@@ -942,7 +942,7 @@ export default function DashboardPage() {
                 {search && <button type="button" onClick={() => setSearch('')} className="workspace-filter-chip inline-flex max-w-full items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-2 py-1 text-sm text-gray-700" aria-label={`Remove search filter: ${search}`}><span className="truncate">Search: {search}</span><span aria-hidden="true">×</span></button>}
                 {statusFilter && <button type="button" onClick={() => setStatusFilter('')} className="workspace-filter-chip rounded-md border border-gray-200 bg-gray-50 px-2 py-1 text-sm text-gray-700" aria-label={`Remove status filter: ${statusFilter}`}>Status: {statusFilter} <span aria-hidden="true">×</span></button>}
                 {operatorFilter !== 'all' && <button type="button" onClick={() => setOperatorFilter('all')} className="workspace-filter-chip inline-flex max-w-full items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-2 py-1 text-sm text-gray-700" aria-label={`Remove operator filter: ${operatorFilter}`}><span className="truncate">Submitted by: {operatorFilter}</span><span aria-hidden="true">×</span></button>}
-                <button type="button" onClick={resetFilters} className="px-2 py-1 text-sm font-medium text-blue-700 hover:underline">Reset all</button>
+                <button type="button" onClick={resetFilters} className="px-2 py-1 text-sm font-medium text-brand-700 hover:underline">Reset all</button>
               </div>
             )}
           </div>
@@ -970,7 +970,7 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedTemplates(new Set())}
-                    className="text-blue-600 hover:text-blue-800 font-medium ml-1 cursor-pointer"
+                    className="text-brand-600 hover:text-brand-800 font-medium ml-1 cursor-pointer"
                   >
                     Clear
                   </button>
@@ -983,7 +983,7 @@ export default function DashboardPage() {
                     type="button"
                     onClick={handleSyncSelectedRcsToMoEngage}
                     disabled={syncBusy || !syncDestinationReady}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-white bg-brand-700 hover:bg-brand-800 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {syncingRcs ? (
                       <>
@@ -1057,7 +1057,7 @@ export default function DashboardPage() {
                           type="checkbox"
                           checked={selectedTemplates.size === visibleTemplates.length && visibleTemplates.length > 0}
                           onChange={handleSelectAll}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                          className="rounded border-gray-300 text-brand-600 focus:ring-brand-500 cursor-pointer"
                           title="Select all visible templates"
                           aria-label="Select all visible templates"
                         />
@@ -1090,7 +1090,7 @@ export default function DashboardPage() {
                     <tr>
                       <td colSpan={channel === 'whatsapp' ? 8 : channel === 'rcs' ? 7 : 6} className="px-6 py-12 text-center text-gray-500">
                         <div className="flex items-center justify-center gap-2">
-                          <svg className="animate-spin h-4 w-4 text-blue-600" viewBox="0 0 24 24" fill="none">
+                          <svg className="animate-spin h-4 w-4 text-brand-600" viewBox="0 0 24 24" fill="none">
                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
                           </svg>
@@ -1121,11 +1121,11 @@ export default function DashboardPage() {
                                 ? 'Check credentials in Settings, then refresh.'
                                 : hasFilters ? 'Try another search or reset the filters to see the full inventory.' : account === 'apparel' ? 'Choose a MoEngage workspace above to sync approved Karix RCS templates.' : jiraWhitelisting ? 'Open a Jira brief to review and whitelist your templates.' : 'Upload a spreadsheet on the Submit Templates page to whitelist your first template.'}
                           </p>
-                          {!stats?.error && !templatesError && hasFilters && <button type="button" onClick={resetFilters} className="text-sm font-medium text-blue-700 hover:underline">Reset all filters</button>}
+                          {!stats?.error && !templatesError && hasFilters && <button type="button" onClick={resetFilters} className="text-sm font-medium text-brand-700 hover:underline">Reset all filters</button>}
                           {!stats?.error && !templatesError && !hasFilters && account !== 'apparel' && (
                             <a
                               href={jiraWhitelisting ? '/briefs' : '/submit'}
-                              className="text-xs font-medium text-blue-600 hover:text-blue-800 mt-1 inline-flex items-center gap-1"
+                              className="text-xs font-medium text-brand-600 hover:text-brand-800 mt-1 inline-flex items-center gap-1"
                             >
                               {jiraWhitelisting ? 'Open Jira Briefs →' : 'Go to Submit Templates →'}
                             </a>
@@ -1166,7 +1166,7 @@ export default function DashboardPage() {
                                   type="checkbox"
                                   checked={selectedTemplates.has(t.template_name)}
                                   onChange={() => handleToggleSelect(t.template_name)}
-                                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                  className="rounded border-gray-300 text-brand-600 focus:ring-brand-500 cursor-pointer"
                                   title={`Select ${t.template_name}`}
                                   aria-label={`Select ${t.template_name}`}
                                 />
@@ -1263,7 +1263,7 @@ export default function DashboardPage() {
                                 )}
                                 <button
                                   type="button"
-                                  className="rounded px-2 py-1.5 text-xs font-medium text-blue-700 hover:bg-gray-100"
+                                  className="rounded px-2 py-1.5 text-xs font-medium text-brand-700 hover:bg-gray-100"
                                   onClick={() => toggleRow(key)}
                                   aria-expanded={isExpanded}
                                   aria-label={`${isExpanded ? 'Hide' : 'Show'} details for ${t.template_name}`}
@@ -1413,7 +1413,7 @@ export default function DashboardPage() {
           <section className="workspace-panel p-5">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-medium text-gray-900">Recent activity</h2>
-              <a href="/activity" className="text-sm font-medium text-blue-700 hover:underline">
+              <a href="/activity" className="text-sm font-medium text-brand-700 hover:underline">
                 View all →
               </a>
             </div>
@@ -1489,7 +1489,7 @@ export default function DashboardPage() {
                   className="peer sr-only"
                   disabled={fileDeleting}
                 />
-                <label htmlFor="delete-file-input" className="cursor-pointer block space-y-2 rounded-lg peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-blue-500">
+                <label htmlFor="delete-file-input" className="cursor-pointer block space-y-2 rounded-lg peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-brand-500">
                   <div className="w-10 h-10 mx-auto rounded-full bg-red-50 text-red-500 flex items-center justify-center">
                     <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
                       <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clipRule="evenodd" />
@@ -1502,7 +1502,7 @@ export default function DashboardPage() {
                     </div>
                   ) : (
                     <div>
-                      <span className="font-medium text-blue-600 hover:underline">Choose a file</span>
+                      <span className="font-medium text-brand-600 hover:underline">Choose a file</span>
                       <p className="text-xs text-gray-500 mt-1">CSV or Excel (.xlsx, .xls)</p>
                     </div>
                   )}

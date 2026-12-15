@@ -43,7 +43,7 @@ export default function TataClickCountPage() {
         <div className={`${panel} border-red-200`}>
           <h1 className="text-xl font-medium text-gray-900">Tata Click Counts access denied</h1>
           <p className="mt-2 text-sm text-gray-600">This page is restricted to Tata users and platform superadmins.</p>
-          <Link href="/" className="mt-4 inline-block text-sm font-medium text-blue-600">Return to your dashboard</Link>
+          <Link href="/" className="mt-4 inline-block text-sm font-medium text-brand-600">Return to your dashboard</Link>
         </div>
       </div>
     );

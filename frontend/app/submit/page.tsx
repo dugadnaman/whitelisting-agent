@@ -786,7 +786,7 @@ export default function SubmitPage() {
             onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); inputRef.current?.click(); } }}
             className={`border-2 border-dashed rounded-xl p-6 sm:p-10 text-center transition-colors cursor-pointer ${
               dragging
-                ? 'border-blue-500 bg-gray-50/50 ring-4 ring-blue-50'
+                ? 'border-brand-500 bg-gray-50/50 ring-4 ring-brand-50'
                 : file
                 ? 'border-gray-400 bg-gray-50/20'
                 : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50/50'
@@ -1059,7 +1059,7 @@ export default function SubmitPage() {
                       checked={!hasManualEdits && autoFixGrammar}
                       disabled={hasManualEdits}
                       onChange={(e) => setAutoFixGrammar(e.target.checked)}
-                      className="rounded border-gray-300 text-gray-700 focus:ring-blue-500"
+                      className="rounded border-gray-300 text-gray-700 focus:ring-brand-500"
                     />
                     <span>Fix grammar and typos (recommended)</span>
                   </label>
@@ -1125,7 +1125,7 @@ export default function SubmitPage() {
                 <button
                   onClick={handleInitiateSubmit}
                   disabled={editing || languageReviewPending || checkingConnection || inventoryCheck?.checking || state.submissionUncertain || !state.previews.length || !review || review.account !== account || review.channel !== channel || account === 'all' || state.previews.some((preview) => preview.inventory_status !== 'verified' || preview.submission_ready === false) || (channel === 'rcs' && (!review.botId || review.botId !== activeRcs.botId))}
-                  className="px-4 py-2 rounded-lg text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                  className="px-4 py-2 rounded-lg text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                 >
                   {state.formattingChanged && 'Confirm & '}
                   {(() => {
@@ -1841,7 +1841,7 @@ export default function SubmitPage() {
                   setShowBlockedModal(false);
                   executeSubmit(autoFixGrammar);
                 }}
-                className="px-5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors flex items-center gap-1.5"
+                className="px-5 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors flex items-center gap-1.5"
               >
                 <span>Submit compliant templates only</span>
                 <span>&rarr;</span>

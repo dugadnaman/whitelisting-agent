@@ -1799,10 +1799,10 @@ export default function JiraBriefsPage() {
             { label: 'Confirm', detail: workflowStep === 3 ? 'Awaiting your confirmation' : brief?.is_email_campaign && loadedCurrentBrief ? 'No whitelisting required' : smsReview?.issueKey === brief?.issue_key && activeTab === 'sms' ? 'Within DLT review' : 'Final approval required' },
           ].map((step, index) => (
             <li key={step.label} aria-current={workflowStep === index + 1 ? 'step' : undefined} className="relative flex min-w-0 flex-1 gap-2 sm:gap-3">
-              {index < 2 && <span aria-hidden="true" className={`absolute left-8 right-2 top-4 h-px ${workflowStep > index + 1 ? 'bg-blue-300' : 'bg-gray-200'}`} />}
-              <span aria-hidden="true" className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-medium ${workflowStep >= index + 1 ? 'border-gray-200 bg-gray-50 text-blue-800' : 'border-gray-200 bg-white text-gray-400'}`}>{index + 1}</span>
+              {index < 2 && <span aria-hidden="true" className={`absolute left-8 right-2 top-4 h-px ${workflowStep > index + 1 ? 'bg-brand-300' : 'bg-gray-200'}`} />}
+              <span aria-hidden="true" className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-medium ${workflowStep >= index + 1 ? 'border-gray-200 bg-gray-50 text-brand-800' : 'border-gray-200 bg-white text-gray-400'}`}>{index + 1}</span>
               <div className="relative min-w-0 bg-white pr-2 pt-1.5">
-                <p className={`text-xs sm:text-sm font-medium ${workflowStep === index + 1 ? 'text-blue-800' : workflowStep > index + 1 ? 'text-gray-800' : 'text-gray-500'}`}>{step.label}</p>
+                <p className={`text-xs sm:text-sm font-medium ${workflowStep === index + 1 ? 'text-brand-800' : workflowStep > index + 1 ? 'text-gray-800' : 'text-gray-500'}`}>{step.label}</p>
                 <p className="mt-1 hidden text-xs leading-relaxed text-gray-500 sm:block">{step.detail}</p>
               </div>
             </li>
@@ -1814,7 +1814,7 @@ export default function JiraBriefsPage() {
         <summary className="cursor-pointer font-medium text-gray-700">New to Jira review? A quick guide</summary>
         <ol className="mt-4 grid list-inside list-decimal gap-3 leading-relaxed sm:grid-cols-2">
           <li><strong className="text-gray-900">Choose a destination.</strong> Use “Whitelisting for” to explicitly select the account and channel. A ticket’s detected account is only a suggestion.</li>
-          <li><strong className="text-gray-900">Check the connection.</strong> <button type="button" onClick={reconnect} className="font-medium text-blue-700 underline underline-offset-2">Reconnect here</button> if the provider session expires. Your ticket, edits and selections stay in place.</li>
+          <li><strong className="text-gray-900">Check the connection.</strong> <button type="button" onClick={reconnect} className="font-medium text-brand-700 underline underline-offset-2">Reconnect here</button> if the provider session expires. Your ticket, edits and selections stay in place.</li>
           <li><strong className="text-gray-900">Select and review.</strong> Find a ticket, check exact copy and creatives, then select templates. SMS uses shared DLT settings in the next review.</li>
           <li><strong className="text-gray-900">Confirm deliberately.</strong> Resolve blocking errors and review the destination. Whitelisting requires a final confirmation; SMS registration does not send messages.</li>
         </ol>
@@ -1846,7 +1846,7 @@ export default function JiraBriefsPage() {
         <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 space-y-4 lg:col-span-4 xl:col-span-3" aria-labelledby="ticket-picker-heading">
           <div className="flex items-center justify-between gap-2 border-b border-gray-100 pb-3">
             <h2 id="ticket-picker-heading" className="text-sm font-medium text-gray-900">Choose a ticket</h2>
-            <button type="button" aria-expanded={showTicketPicker || !selectedKey} aria-controls="jira-ticket-picker" onClick={() => setShowTicketPicker((open) => !open)} className="rounded-lg px-2 py-1 text-sm font-medium text-blue-700 hover:bg-gray-50 lg:hidden">{showTicketPicker ? 'Hide tickets' : 'Change ticket'}</button>
+            <button type="button" aria-expanded={showTicketPicker || !selectedKey} aria-controls="jira-ticket-picker" onClick={() => setShowTicketPicker((open) => !open)} className="rounded-lg px-2 py-1 text-sm font-medium text-brand-700 hover:bg-gray-50 lg:hidden">{showTicketPicker ? 'Hide tickets' : 'Change ticket'}</button>
           </div>
           <div id="jira-ticket-picker" className={`${showTicketPicker || !selectedKey ? 'block' : 'hidden'} lg:block space-y-3`}>
 
@@ -1863,7 +1863,7 @@ export default function JiraBriefsPage() {
           </label>
           <label className="block text-sm font-medium text-gray-700">Search tickets
             <input type="search" placeholder="Key, title or assignee" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)}
-              className="mt-2 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+              className="mt-2 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
           </label>
           <details className="text-sm text-gray-600" open={campaignTypeFilter !== 'all' || briefStatusFilter !== 'all' || undefined}>
             <summary className="cursor-pointer font-medium">Filter tickets{campaignTypeFilter !== 'all' || briefStatusFilter !== 'all' ? ' · active' : ''}</summary>
@@ -1885,7 +1885,7 @@ export default function JiraBriefsPage() {
             {searchQuery && <button type="button" aria-label="Clear ticket search" onClick={() => setSearchQuery('')} className="workspace-filter-chip inline-flex max-w-full items-center gap-2 rounded-lg border border-gray-200 px-2 py-1 text-sm text-gray-700"><span className="truncate">Search: {searchQuery}</span><span aria-hidden="true">×</span></button>}
             {campaignTypeFilter !== 'all' && <button type="button" aria-label="Remove campaign type filter" onClick={() => setCampaignTypeFilter('all')} className="workspace-filter-chip inline-flex items-center gap-2 rounded-lg border border-gray-200 px-2 py-1 text-sm capitalize text-gray-700">{campaignTypeFilter}<span aria-hidden="true">×</span></button>}
             {briefStatusFilter !== 'all' && <button type="button" aria-label="Remove ticket status filter" onClick={() => setBriefStatusFilter('all')} className="workspace-filter-chip inline-flex items-center gap-2 rounded-lg border border-gray-200 px-2 py-1 text-sm capitalize text-gray-700">{briefStatusFilter.replace(/_/g, ' ')}<span aria-hidden="true">×</span></button>}
-            <button type="button" onClick={resetTicketFilters} className="px-1 py-1 text-sm font-medium text-blue-700 hover:underline">Reset filters</button>
+            <button type="button" onClick={resetTicketFilters} className="px-1 py-1 text-sm font-medium text-brand-700 hover:underline">Reset filters</button>
           </div>}
           <p role="status" className="text-xs text-gray-500">{loadingIssues ? 'Updating results…' : `${filteredIssues.length} matching ticket${filteredIssues.length === 1 ? '' : 's'} in this queue`}<span className="block mt-1">Up to 50 tickets loaded. Search Jira to narrow results.</span></p>
           {selectedKey && !filteredIssues.some((issue) => issue.key === selectedKey) && <p className="rounded-lg bg-gray-50 px-3 py-2 text-xs leading-relaxed text-gray-600">Open ticket <strong>{selectedKey}</strong> is outside these results. Its review stays open.</p>}
@@ -1914,7 +1914,7 @@ export default function JiraBriefsPage() {
                     >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium font-mono text-blue-700">{issue.key}</span>
+                        <span className="font-medium font-mono text-brand-700">{issue.key}</span>
                         {issue.is_email ? (
                           <span className="rounded-md bg-sky-50 border border-sky-200 px-1.5 py-0.5 text-xs font-medium text-sky-800">
                             Email
@@ -2002,7 +2002,7 @@ export default function JiraBriefsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium font-mono text-blue-700 bg-gray-50 px-2 py-0.5 rounded-lg border border-gray-200">
+                      <span className="text-sm font-medium font-mono text-brand-700 bg-gray-50 px-2 py-0.5 rounded-lg border border-gray-200">
                         {brief.issue_key}
                       </span>
                       <h2 className="min-w-0 break-words text-base font-medium text-gray-900">{brief.summary}</h2>
@@ -2110,7 +2110,7 @@ export default function JiraBriefsPage() {
                           return (
                             <div
                               key={att.id || att.filename}
-                              className="group relative flex flex-col w-36 shrink-0 rounded-xl border border-gray-200 bg-white overflow-hidden   hover:border-blue-400 transition-colors"
+                              className="group relative flex flex-col w-36 shrink-0 rounded-xl border border-gray-200 bg-white overflow-hidden   hover:border-brand-400 transition-colors"
                             >
                               <div className="relative min-h-24 w-full bg-gray-50 flex items-center justify-center">
                                 <JiraCreativeImage
@@ -2246,7 +2246,7 @@ export default function JiraBriefsPage() {
                         onClick={() => setActiveTab('email')}
                         className={`flex-1 py-3 px-4 text-xs font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
                           activeTab === 'email'
-                            ? 'border-blue-600 text-gray-900 bg-white'
+                            ? 'border-brand-600 text-gray-900 bg-white'
                             : 'border-transparent text-gray-500 hover:text-gray-700'
                         }`}
                       >
@@ -2260,7 +2260,7 @@ export default function JiraBriefsPage() {
                         onClick={() => setActiveTab('comments')}
                         className={`flex-1 py-3 px-4 text-xs font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
                           activeTab === 'comments'
-                            ? 'border-blue-600 text-gray-900 bg-white'
+                            ? 'border-brand-600 text-gray-900 bg-white'
                             : 'border-transparent text-gray-500 hover:text-gray-700'
                         }`}
                       >
@@ -2299,7 +2299,7 @@ export default function JiraBriefsPage() {
                         onClick={() => setActiveTab('whatsapp')}
                         className={`flex-1 py-3 px-4 text-xs font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
                           activeTab === 'whatsapp'
-                            ? 'border-blue-600 text-gray-900 bg-white'
+                            ? 'border-brand-600 text-gray-900 bg-white'
                             : 'border-transparent text-gray-500 hover:text-gray-700'
                         }`}
                       >
@@ -2313,7 +2313,7 @@ export default function JiraBriefsPage() {
                         onClick={() => setActiveTab('rcs')}
                         className={`flex-1 py-3 px-4 text-xs font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
                           activeTab === 'rcs'
-                            ? 'border-blue-600 text-gray-900 bg-white'
+                            ? 'border-brand-600 text-gray-900 bg-white'
                             : 'border-transparent text-gray-500 hover:text-gray-700'
                         }`}
                       >
@@ -2327,7 +2327,7 @@ export default function JiraBriefsPage() {
                         onClick={() => setActiveTab('sms')}
                         className={`flex-1 py-3 px-4 text-xs font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
                           activeTab === 'sms'
-                            ? 'border-blue-600 text-gray-900 bg-white'
+                            ? 'border-brand-600 text-gray-900 bg-white'
                             : 'border-transparent text-gray-500 hover:text-gray-700'
                         }`}
                       >
@@ -2341,7 +2341,7 @@ export default function JiraBriefsPage() {
                         onClick={() => setActiveTab('comments')}
                         className={`flex-1 py-3 px-4 text-xs font-medium border-b-2 transition-colors flex items-center justify-center gap-2 ${
                           activeTab === 'comments'
-                            ? 'border-blue-600 text-gray-900 bg-white'
+                            ? 'border-brand-600 text-gray-900 bg-white'
                             : 'border-transparent text-gray-500 hover:text-gray-700'
                         }`}
                       >
@@ -2419,7 +2419,7 @@ export default function JiraBriefsPage() {
                             <button
                               onClick={() => selectAllWa(selectedWaCount < eligibleWaCount)}
                               disabled={!validationReady || eligibleWaCount === 0}
-                              className="text-blue-600 hover:underline font-medium"
+                              className="text-brand-600 hover:underline font-medium"
                             >
                               {selectedWaCount < eligibleWaCount ? 'Select all eligible' : 'Deselect all'}
                             </button>
@@ -2459,7 +2459,7 @@ export default function JiraBriefsPage() {
                                     onChange={() => toggleSelectWa(idx)}
                                     disabled={!validationReady}
                                     aria-label={`Select ${wa.template_name} for whitelisting`}
-                                    className="w-4 h-4 text-blue-600 rounded-lg border-gray-300 focus:ring-blue-500 cursor-pointer"
+                                    className="w-4 h-4 text-brand-600 rounded-lg border-gray-300 focus:ring-brand-500 cursor-pointer"
                                   />
                                   {isEditing ? (
                                     <div className="flex flex-wrap items-center gap-2">
@@ -2583,7 +2583,7 @@ export default function JiraBriefsPage() {
                                     {(wa.media_file || wa.media_attachment_id) && (
                                       <JiraCreativeDownload
                                         source={source}
-                                        className="px-2 py-1 rounded-lg bg-white hover:bg-gray-100 text-blue-700 border border-gray-200 font-medium text-sm  transition-colors"
+                                        className="px-2 py-1 rounded-lg bg-white hover:bg-gray-100 text-brand-700 border border-gray-200 font-medium text-sm  transition-colors"
                                       />
                                     )}
                                     {(wa.header_type && wa.header_type !== 'NONE' || wa.header_text || wa.media_file || wa.media_filename || wa.media_attachment_id) && (
@@ -2662,7 +2662,7 @@ export default function JiraBriefsPage() {
                                     onChange={(e) => updateWaField(idx, 'body', e.target.value)}
                                     rows={5}
                                     aria-label={`Message body for WhatsApp template ${idx + 1}`}
-                                    className="w-full p-3 text-sm border border-gray-300 rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="w-full p-3 text-sm border border-gray-300 rounded-lg bg-white outline-none focus:ring-2 focus:ring-brand-500"
                                   />
 
                                   {/* Button controls */}
@@ -2673,7 +2673,7 @@ export default function JiraBriefsPage() {
                                         <button
                                           type="button"
                                           onClick={() => addWaButton(idx)}
-                                          className="text-sm font-medium text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+                                          className="text-sm font-medium text-brand-600 hover:text-brand-800 flex items-center gap-1 cursor-pointer"
                                         >
                                           + Add CTA button
                                         </button>
@@ -2685,7 +2685,7 @@ export default function JiraBriefsPage() {
                                         <button
                                           type="button"
                                           onClick={() => addWaButton(idx)}
-                                          className="px-2 py-1 bg-white border border-gray-300 rounded-lg text-sm font-medium text-blue-600 hover:bg-gray-50 cursor-pointer"
+                                          className="px-2 py-1 bg-white border border-gray-300 rounded-lg text-sm font-medium text-brand-600 hover:bg-gray-50 cursor-pointer"
                                         >
                                           + Add CTA button
                                         </button>
@@ -2767,7 +2767,7 @@ export default function JiraBriefsPage() {
                                   {((wa.buttons && wa.buttons.length > 0) ? wa.buttons : (wa.button_type === 'URL' ? [{ type: 'URL', label: wa.button_text, text: wa.button_text, url: wa.button_url }] : [])).map((btn, bIdx) => (
                                     <div key={bIdx} className="flex flex-wrap items-center gap-2 text-xs">
                                       <span className="text-gray-400 font-medium">{(wa.buttons && wa.buttons.length > 1) ? `CTA ${bIdx + 1}:` : 'CTA Button:'}</span>
-                                      <span className="px-3 py-1 rounded-lg bg-gray-50 text-blue-700 font-medium border border-gray-200/60 break-all">
+                                      <span className="px-3 py-1 rounded-lg bg-gray-50 text-brand-700 font-medium border border-gray-200/60 break-all">
                                         {('label' in btn && btn.label) || btn.text || 'Check Offer'} {isUrlCta(btn.type) ? `(${resolveCtaUrl(btn.url, targetAccount)})` : btn.type === 'PHONE_NUMBER' && 'phone_number' in btn ? `(${btn.phone_number || ''})` : ''}
                                       </span>
                                     </div>
@@ -2813,7 +2813,7 @@ export default function JiraBriefsPage() {
                             <button
                               onClick={() => selectAllRcs(selectedRcsCount < eligibleRcsCount)}
                               disabled={!validationReady || eligibleRcsCount === 0}
-                              className="text-blue-600 hover:underline font-medium"
+                              className="text-brand-600 hover:underline font-medium"
                             >
                               {selectedRcsCount < eligibleRcsCount ? 'Select all eligible' : 'Deselect all'}
                             </button>
@@ -2855,7 +2855,7 @@ export default function JiraBriefsPage() {
                                     onChange={() => toggleSelectRcs(idx)}
                                     disabled={!validationReady || submitting || (!selectedRcs.has(idx) && (blocked || Boolean(selectionError)))}
                                     aria-label={`Select ${rcs.template_name} for whitelisting`}
-                                    className="w-4 h-4 text-blue-600 rounded-lg border-gray-300 focus:ring-blue-500 cursor-pointer"
+                                    className="w-4 h-4 text-brand-600 rounded-lg border-gray-300 focus:ring-brand-500 cursor-pointer"
                                   />
                                   {isEditing ? (
                                     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -2904,7 +2904,7 @@ export default function JiraBriefsPage() {
                                     onClick={() => toggleEditCard(`rcs-${idx}`)}
                                     className={`px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
                                       isEditing
-                                        ? 'bg-gray-50 text-blue-700 border-blue-300'
+                                        ? 'bg-gray-50 text-brand-700 border-brand-300'
                                         : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                                     }`}
                                   >
@@ -2945,7 +2945,7 @@ export default function JiraBriefsPage() {
                                     {(rcs.media_file || rcs.media_attachment_id) && (
                                       <JiraCreativeDownload
                                         source={source}
-                                        className="px-2 py-1 rounded-lg bg-white hover:bg-gray-100 text-blue-700 border border-gray-200 font-medium text-sm  transition-colors"
+                                        className="px-2 py-1 rounded-lg bg-white hover:bg-gray-100 text-brand-700 border border-gray-200 font-medium text-sm  transition-colors"
                                       />
                                     )}
                                     <label className="px-2 py-1 rounded-lg bg-gray-50 hover:bg-gray-100 text-indigo-700 border border-gray-200 font-medium text-sm flex items-center gap-1 cursor-pointer  transition-colors">
@@ -3011,7 +3011,7 @@ export default function JiraBriefsPage() {
                                         <button
                                           type="button"
                                           onClick={() => addRcsSuggestion(idx)}
-                                          className="text-sm font-medium text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+                                          className="text-sm font-medium text-brand-600 hover:text-brand-800 flex items-center gap-1 cursor-pointer"
                                         >
                                           + Add CTA button
                                         </button>
@@ -3023,7 +3023,7 @@ export default function JiraBriefsPage() {
                                         <button
                                           type="button"
                                           onClick={() => addRcsSuggestion(idx)}
-                                          className="px-2 py-1 bg-white border border-gray-300 rounded-lg text-sm font-medium text-blue-600 hover:bg-gray-50 cursor-pointer"
+                                          className="px-2 py-1 bg-white border border-gray-300 rounded-lg text-sm font-medium text-brand-600 hover:bg-gray-50 cursor-pointer"
                                         >
                                           + Add CTA button
                                         </button>
@@ -3079,7 +3079,7 @@ export default function JiraBriefsPage() {
                                       <span className="text-gray-400 font-medium">
                                         {(rcs.suggestions && rcs.suggestions.length > 1) ? `CTA ${sIdx + 1}:` : 'CTA Button:'}
                                       </span>
-                                      <span className="px-3 py-1 rounded-lg bg-gray-50 text-blue-700 font-medium border border-gray-200/60 break-all">
+                                      <span className="px-3 py-1 rounded-lg bg-gray-50 text-brand-700 font-medium border border-gray-200/60 break-all">
                                         {sugg.label || sugg.text || 'Explore Now'} {isUrlCta(sugg.type) ? `(${resolveCtaUrl(sugg.url, targetAccount)})` : 'phone_number' in sugg ? `(${sugg.phone_number || ''})` : ''}
                                       </span>
                                     </div>
@@ -3157,7 +3157,7 @@ export default function JiraBriefsPage() {
                                                     {(card.media_url || card.media_attachment_id) && (
                                                       <JiraCreativeDownload
                                                         source={cardSource}
-                                                        className="px-1.5 py-0.5 rounded-lg bg-white hover:bg-gray-50 text-blue-700 border border-gray-200 font-medium text-xs"
+                                                        className="px-1.5 py-0.5 rounded-lg bg-white hover:bg-gray-50 text-brand-700 border border-gray-200 font-medium text-xs"
                                                       />
                                                     )}
                                                     <label className="px-1.5 py-0.5 rounded-lg bg-gray-50 hover:bg-gray-100 text-indigo-700 border border-gray-200 font-medium text-sm cursor-pointer transition-colors flex items-center gap-0.5">
@@ -3227,7 +3227,7 @@ export default function JiraBriefsPage() {
                                                 <div className="space-y-1.5 pt-0.5">
                                                   <h5 className="font-medium text-sm text-gray-900">{card.card_title}</h5>
                                                   <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{card.card_description}</p>
-                                                  <div className="text-xs text-blue-700 font-medium bg-gray-50/50 p-1.5 rounded-lg border border-gray-100 flex flex-wrap items-center gap-1">
+                                                  <div className="text-xs text-brand-700 font-medium bg-gray-50/50 p-1.5 rounded-lg border border-gray-100 flex flex-wrap items-center gap-1">
                                                     <span>{card.button_text || 'Explore'}</span>
                                                     <span className="text-gray-400 font-mono break-all font-normal">({resolveCtaUrl(card.button_url, targetAccount)})</span>
                                                   </div>
@@ -3261,7 +3261,7 @@ export default function JiraBriefsPage() {
                             <p className="max-w-xl leading-relaxed text-gray-600">Select source messages here. Next, apply shared DLT settings once and review exact copy before confirming registration. No SMS is sent.</p>
                             <p className="font-medium text-gray-800">{selectedSmsCount.toLocaleString()} selected across all pages · maximum {BRIEF_SMS_REVIEW_LIMIT} per review</p>
                           </div>
-                          <button type="button" className="shrink-0 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:bg-gray-200 disabled:text-gray-500" disabled={submitting || account !== 'tata' || channel !== 'sms' || loadingBrief || selectedKey !== brief.issue_key || selectedSmsCount === 0 || selectedSmsCount > BRIEF_SMS_REVIEW_LIMIT} onClick={prepareSmsReview}>Review selected SMS ({selectedSmsCount})</button>
+                          <button type="button" className="shrink-0 rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-800 disabled:bg-gray-200 disabled:text-gray-500" disabled={submitting || account !== 'tata' || channel !== 'sms' || loadingBrief || selectedKey !== brief.issue_key || selectedSmsCount === 0 || selectedSmsCount > BRIEF_SMS_REVIEW_LIMIT} onClick={prepareSmsReview}>Review selected SMS ({selectedSmsCount})</button>
                         </div>
                         {(account !== 'tata' || channel !== 'sms') && <p role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900">Select Tata Capital (tata) · SMS in Whitelisting for. Other SMS accounts are not integrated; no Tata credentials or Bajaj routing will be inferred.</p>}
                         {selectedSmsCount > BRIEF_SMS_REVIEW_LIMIT && <p role="alert" className="mt-3 text-rose-800">This saved selection exceeds {BRIEF_SMS_REVIEW_LIMIT} messages. Deselect messages or clear the selection before opening a review. No drafts have been removed.</p>}
@@ -3269,19 +3269,19 @@ export default function JiraBriefsPage() {
                       {smsTemplates.length > 0 && <div className="space-y-3 rounded-xl border border-gray-200 p-4">
                         <label className="block text-sm font-medium text-gray-700" htmlFor="sms-draft-search">Search all SMS drafts</label>
                         <input id="sms-draft-search" type="search" value={smsSearch} onChange={(event) => { setSmsSearch(event.target.value); setSmsPageNumber(1); }} placeholder="Template name, exact copy or variant"
-                          className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+                          className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500" />
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <p role="status" className="text-sm text-gray-600">{matchingSmsIndices.length.toLocaleString()} of {smsTemplates.length.toLocaleString()} messages match{matchingSmsIndices.length > 0 ? ` · showing ${(smsPage.start + 1).toLocaleString()}–${(smsPage.start + smsPage.indices.length).toLocaleString()}` : ''}</p>
-                          {smsSearch && <button type="button" onClick={() => { setSmsSearch(''); setSmsPageNumber(1); }} className="text-sm font-medium text-blue-700 hover:underline">Clear SMS search</button>}
+                          {smsSearch && <button type="button" onClick={() => { setSmsSearch(''); setSmsPageNumber(1); }} className="text-sm font-medium text-brand-700 hover:underline">Clear SMS search</button>}
                         </div>
                         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-gray-100 pt-3 text-sm">
                           <label className="flex items-center gap-2 font-medium text-gray-700">
                             <input type="checkbox" checked={smsPageSelected} disabled={smsPage.indices.length === 0 || (!smsPageSelected && selectedSmsCount + smsPageAdditionCount > BRIEF_SMS_REVIEW_LIMIT)}
-                              onChange={(event) => { const select = event.target.checked; setSelectedSms((previous) => selectBriefSmsIndices(previous, smsPage.indices, select)); }} className="h-4 w-4 rounded-lg border-gray-300 text-blue-700" />
+                              onChange={(event) => { const select = event.target.checked; setSelectedSms((previous) => selectBriefSmsIndices(previous, smsPage.indices, select)); }} className="h-4 w-4 rounded-lg border-gray-300 text-brand-700" />
                             Select this page ({smsPage.indices.length})
                           </label>
                           {smsTemplates.length <= BRIEF_SMS_REVIEW_LIMIT && <label className="flex items-center gap-2 text-gray-700">
-                            <input type="checkbox" checked={selectedSmsCount === smsTemplates.length} onChange={(event) => { const select = event.target.checked; setSelectedSms((previous) => select ? selectBriefSmsIndices(previous, smsTemplates.map((_, index) => index), true) : new Set()); }} className="h-4 w-4 rounded-lg border-gray-300 text-blue-700" />
+                            <input type="checkbox" checked={selectedSmsCount === smsTemplates.length} onChange={(event) => { const select = event.target.checked; setSelectedSms((previous) => select ? selectBriefSmsIndices(previous, smsTemplates.map((_, index) => index), true) : new Set()); }} className="h-4 w-4 rounded-lg border-gray-300 text-brand-700" />
                             Select entire brief ({smsTemplates.length})
                           </label>}
                           {selectedSmsCount > 0 && <button type="button" onClick={() => setSelectedSms(new Set())} className="font-medium text-gray-600 hover:text-gray-900 hover:underline">Clear all selections ({selectedSmsCount})</button>}
@@ -3316,7 +3316,7 @@ export default function JiraBriefsPage() {
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                                   <input type="checkbox" aria-label={`Select source message ${idx + 1}: ${sms.template_name} for SMS DLT whitelisting`} checked={selectedSms.has(idx)} disabled={!selectedSms.has(idx) && selectedSmsCount >= BRIEF_SMS_REVIEW_LIMIT}
-                                    onChange={(event) => { const select = event.target.checked; setSelectedSms((previous) => selectBriefSmsIndices(previous, [idx], select)); }} className="h-4 w-4 rounded-lg border-gray-300 text-blue-700" />
+                                    onChange={(event) => { const select = event.target.checked; setSelectedSms((previous) => selectBriefSmsIndices(previous, [idx], select)); }} className="h-4 w-4 rounded-lg border-gray-300 text-brand-700" />
                                   <span className="text-xs tabular-nums text-gray-500">#{idx + 1}</span>
                                   {isEditing ? (
                                     <input
@@ -3379,7 +3379,7 @@ export default function JiraBriefsPage() {
                                   rows={4}
                                   value={sms.text}
                                   onChange={(e) => updateSmsField(idx, 'text', e.target.value)}
-                                  aria-label={`Message body for source message ${idx + 1}`} className="w-full rounded-lg border border-gray-300 bg-white p-3 font-mono text-sm outline-none focus:ring-2 focus:ring-blue-500"
+                                  aria-label={`Message body for source message ${idx + 1}`} className="w-full rounded-lg border border-gray-300 bg-white p-3 font-mono text-sm outline-none focus:ring-2 focus:ring-brand-500"
                                 />
                               ) : (
                                 <div className="whitespace-pre-wrap break-words rounded-lg border border-gray-200 bg-gray-50 p-4 font-mono text-sm leading-relaxed text-gray-800">
@@ -3560,7 +3560,7 @@ export default function JiraBriefsPage() {
                                 moeStagingStatus === 'CREATED'
                                   ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                                   : moeStagingStatus === 'STAGED'
-                                  ? 'bg-gray-100 text-blue-800 border border-blue-200'
+                                  ? 'bg-gray-100 text-brand-800 border border-brand-200'
                                   : moeStagingStatus === 'CREATING'
                                   ? 'bg-gray-100 text-indigo-800 border border-indigo-200'
                                   : moeStagingStatus === 'ERROR'
@@ -3831,7 +3831,7 @@ export default function JiraBriefsPage() {
                     type="button"
                     onClick={() => requestWhitelist(channel === 'rcs' ? 'rcs' : 'whatsapp')}
                     disabled={activeTab !== channel || !destinationAvailable || submitting || !validationReady || totalSelectedCount === 0 || (channel === 'rcs' && !currentRcs.botId)}
-                    className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-gray-300 disabled:text-gray-600"
+                    className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800 disabled:bg-gray-300 disabled:text-gray-600"
                   >
                     {submitting ? 'Submitting…' : `Review & whitelist (${totalSelectedCount})`}
                   </button>
@@ -3997,7 +3997,7 @@ export default function JiraBriefsPage() {
             <div className="flex items-center gap-2">
               <JiraCreativeDownload
                 source={previewCreativeModal}
-                className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-sans text-sm font-medium  transition-colors"
+                className="px-3 py-1 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-sans text-sm font-medium  transition-colors"
               >
                 Download Creative
               </JiraCreativeDownload>

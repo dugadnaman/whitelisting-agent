@@ -258,7 +258,7 @@ function Workspace({ userId }: { userId: string }) {
     </ol>
     {error && <div ref={errorRef} tabIndex={-1} role="alert" className="scroll-mt-40 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"><p className="font-medium">Action needed</p><p className="mt-1">{error}</p></div>}
     {notice && <div role="status" className="rounded-lg bg-green-50 p-4 text-sm text-green-800">{notice}</div>}
-    {busy && <p role="status" className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-900"><span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-gray-200 border-t-blue-700" />{busy}… {brand ? 'Live MoEngage checks may take up to 3 minutes. Please keep this page open.' : ''}</p>}
+    {busy && <p role="status" className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-900"><span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-gray-200 border-t-brand-700" />{busy}… {brand ? 'Live MoEngage checks may take up to 3 minutes. Please keep this page open.' : ''}</p>}
     <div className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
     <fieldset disabled={Boolean(busy)} className={`${panel} space-y-4`}>
       <legend className="px-1 text-base font-medium">1. Choose your brand</legend>

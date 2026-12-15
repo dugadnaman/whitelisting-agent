@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import colors from "tailwindcss/colors";
 
 const accent = {
   50: "#fff7ed", 100: "#ffedd5", 200: "#fed7aa", 300: "#f3b77c",
@@ -15,7 +16,8 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        blue: accent,
+        brand: accent,
+        blue: colors.blue,
         indigo: accent,
         purple: accent,
         gray: {
