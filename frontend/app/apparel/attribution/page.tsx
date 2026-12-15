@@ -17,13 +17,13 @@ import type {
   CampaignPreview, GoogleConfiguration, MoEngageSession, SheetConnection, StartAttributionJobResponse,
 } from '@/lib/apparel-attribution';
 
-const panel = 'workspace-panel min-w-0 p-5 sm:p-6';
+const panel = 'workspace-panel min-w-0 p-4 sm:p-5';
 const input = 'workspace-input w-full tabular-nums disabled:bg-gray-50 disabled:text-gray-500';
 const button = 'workspace-button';
 const primary = 'workspace-button-primary';
 type Resource = 'health' | 'google' | 'session' | 'jobs' | 'setup';
 type WorkspaceTab = 'run' | 'history' | 'setup';
-type DatePreset = 'yesterday' | '7d' | '30d' | 'month';
+type DatePreset = 'latest' | '7d' | '30d' | 'month' | 'all';
 
 function formatLocalDate(date: Date): string {
   const y = date.getFullYear();
@@ -32,21 +32,41 @@ function formatLocalDate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-function getPresetRange(preset: DatePreset): [string, string] {
-  const today = new Date();
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const end = new Date(start);
-  if (preset === 'yesterday') {
-    start.setDate(start.getDate() - 1);
-    end.setDate(end.getDate() - 1);
-  } else if (preset === '7d') {
-    start.setDate(start.getDate() - 7);
-  } else if (preset === '30d') {
-    start.setDate(start.getDate() - 30);
-  } else if (preset === 'month') {
-    start.setDate(1);
+function parseLocalDate(iso: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return null;
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+function getPresetRange(preset: DatePreset, sheetMinDate: string, sheetMaxDate: string): [string, string] {
+  const anchor = parseLocalDate(sheetMaxDate) || (() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  })();
+  const clamp = (value: string) => (sheetMinDate && value < sheetMinDate ? sheetMinDate : value);
+
+  if (preset === 'all' && sheetMinDate && sheetMaxDate) {
+    return [sheetMinDate, sheetMaxDate];
   }
-  return [formatLocalDate(start), formatLocalDate(end)];
+  const start = new Date(anchor);
+  const end = new Date(anchor);
+  if (preset === 'latest') {
+    if (!sheetMaxDate) {
+      start.setDate(start.getDate() - 1);
+      end.setDate(end.getDate() - 1);
+    }
+    return [formatLocalDate(start), formatLocalDate(end)];
+  }
+  if (preset === '7d') {
+    start.setDate(start.getDate() - 6);
+    return [clamp(formatLocalDate(start)), formatLocalDate(end)];
+  }
+  if (preset === '30d') {
+    start.setDate(start.getDate() - 29);
+    return [clamp(formatLocalDate(start)), formatLocalDate(end)];
+  }
+  start.setDate(1);
+  return [clamp(formatLocalDate(start)), formatLocalDate(end)];
 }
 
 function StatusBadge({ value }: { value: string }) {
@@ -441,12 +461,29 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
   const systemHealthy = !loading && ready && Boolean(connection);
   const systemNeedsAttention = !loading && (!ready || !connection || Object.keys(resourceErrors).length > 0);
   const hasFilterChanges = Boolean(brands.length || channels.length || dateFrom || dateTo || rowLimit || agiplTarget || overwrite);
+  const sortedSheetDates = connection?.sent_dates.length ? [...connection.sent_dates].sort() : [];
+  const sheetMinDate = sortedSheetDates[0] || '';
+  const sheetMaxDate = sortedSheetDates.at(-1) || '';
+  const canSelectAllSheetDates = Boolean(sheetMinDate && sheetMaxDate && (Date.parse(sheetMaxDate) - Date.parse(sheetMinDate)) / 86400000 <= 366);
+  const datePresets: ReadonlyArray<readonly [DatePreset, string]> = sheetMaxDate
+    ? [
+        ['latest', 'Latest day'],
+        ['7d', 'Last 7 days'],
+        ['30d', 'Last 30 days'],
+        ...(canSelectAllSheetDates ? [['all', 'All sheet dates'] as const] : [['month', 'Latest month'] as const]),
+      ]
+    : [
+        ['latest', 'Yesterday'],
+        ['7d', 'Last 7 days'],
+        ['30d', 'Last 30 days'],
+        ['month', 'This month'],
+      ];
   const effectivePreviewCount = currentPreview
     ? (rowLimit ? Math.min(Number(rowLimit), currentPreview.row_count) : currentPreview.row_count)
     : 0;
 
   return (
-    <div className="workspace-page mx-auto w-full min-w-0 max-w-6xl space-y-5">
+    <div className="workspace-page mx-auto w-full min-w-0 max-w-6xl space-y-4">
       {/* Header + Compact Status Bar */}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
@@ -552,7 +589,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
 
       {/* TAB 1: RUN ATTRIBUTION */}
       {activeTab === 'run' && (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {/* Step 1: Select Campaigns */}
           <section className={panel} aria-labelledby="selection-heading">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -570,10 +607,10 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
               )}
             </div>
 
-            <fieldset disabled={locked} className="mt-5 space-y-5">
+            <fieldset disabled={locked} className="mt-4 space-y-3.5">
               {/* Channels */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2.5">
                   <span className="text-sm font-medium text-gray-700">Channels</span>
                   <button
                     type="button"
@@ -592,7 +629,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setChannels((old) => old.includes(value) ? old.filter((item) => item !== value) : [...old, value])}
-                        className={`rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${
+                        className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 ${
                           active ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                         }`}
                       >
@@ -604,8 +641,8 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
               </div>
 
               {/* Brands */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2.5">
                   <span className="text-sm font-medium text-gray-700">Brands</span>
                   {supportedSheetBrands.length > 0 && (
                     <button
@@ -629,7 +666,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                           disabled={!supported}
                           aria-pressed={active}
                           onClick={() => setBrands((old) => old.includes(value) ? old.filter((item) => item !== value) : [...old, value])}
-                          className={`rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                             !supported
                               ? 'border-gray-200 bg-gray-50 text-gray-400'
                               : active
@@ -649,7 +686,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
 
               {/* AGIPL target (only shown when AGIPL is selected) */}
               {hasAgipl && (
-                <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 space-y-2.5">
+                <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 space-y-2">
                   <div>
                     <span className="text-sm font-medium text-gray-700">AGIPL attribution target</span>
                     <p className="mt-0.5 text-xs text-gray-500">Choose which brand&apos;s purchases to count inside AGIPL_Master_DB for AGIPL campaigns.</p>
@@ -664,7 +701,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                           role="radio"
                           aria-checked={active}
                           onClick={() => setAgiplTarget(brand)}
-                          className={`rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${
+                          className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 ${
                             active
                               ? 'border-blue-600 bg-blue-600 text-white'
                               : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
@@ -679,21 +716,16 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
               )}
 
               {/* Sent date range + quick presets */}
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <span className="text-sm font-medium text-gray-700">Campaign sent date</span>
                   <div className="flex flex-wrap gap-1.5">
-                    {([
-                      ['yesterday', 'Yesterday'],
-                      ['7d', 'Last 7 days'],
-                      ['30d', 'Last 30 days'],
-                      ['month', 'This month'],
-                    ] as const).map(([preset, label]) => (
+                    {datePresets.map(([preset, label]) => (
                       <button
                         key={preset}
                         type="button"
                         onClick={() => {
-                          const [from, to] = getPresetRange(preset);
+                          const [from, to] = getPresetRange(preset, sheetMinDate, sheetMaxDate);
                           setDateFrom(from);
                           setDateTo(to);
                         }}
@@ -707,24 +739,24 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                 <div className="grid max-w-xl gap-3 sm:grid-cols-2">
                   <label className="text-xs font-medium text-gray-600">
                     From
-                    <input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} className={`${input} mt-1`} />
+                    <input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} className={`${input} mt-1 py-2`} />
                   </label>
                   <label className="text-xs font-medium text-gray-600">
                     To
-                    <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} className={`${input} mt-1`} />
+                    <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} className={`${input} mt-1 py-2`} />
                   </label>
                 </div>
-                {connection?.sent_dates.length ? (
-                  <p className="text-xs text-gray-500">Dates present in sheet: {[...connection.sent_dates].sort()[0]} to {[...connection.sent_dates].sort().at(-1)}.</p>
-                ) : null}
+                {sheetMinDate && sheetMaxDate && (
+                  <p className="text-xs text-gray-500">Dates present in sheet: {sheetMinDate} to {sheetMaxDate} (presets anchor to {sheetMaxDate}).</p>
+                )}
               </div>
 
               {/* Collapsed Advanced Options */}
-              <details className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
+              <details className="rounded-lg border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600">
                 <summary className="cursor-pointer select-none font-medium text-gray-800">
                   Advanced options <span className="text-xs font-normal text-gray-500">(row limit, overwrite completed rows, metric rules)</span>
                 </summary>
-                <div className="mt-4 space-y-4 border-t border-gray-200 pt-4">
+                <div className="mt-3 space-y-3 border-t border-gray-200 pt-3">
                   <div className="grid items-start gap-4 sm:grid-cols-2">
                     <label className="text-xs font-medium text-gray-700">
                       Optional row limit
@@ -747,18 +779,18 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
             </fieldset>
 
             {attemptedPreview && selectionErrors.length > 0 && (
-              <ul role="alert" className="mt-4 list-disc space-y-1 rounded-lg border border-red-200 bg-red-50 px-4 py-3 pl-8 text-xs text-red-800">
+              <ul role="alert" className="mt-3 list-disc space-y-1 rounded-lg border border-red-200 bg-red-50 px-4 py-3 pl-8 text-xs text-red-800">
                 {selectionErrors.map((message) => <li key={message}>{message}</li>)}
               </ul>
             )}
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs text-gray-500">{channels.length} channel(s) · {brands.length} brand(s)</span>
               <button type="button" className={primary} disabled={locked || !google?.configured} onClick={() => void previewCampaigns()}>
                 {pending === 'preview' ? 'Finding campaigns…' : 'Find matching campaigns'}
               </button>
             </div>
-            {pollingId && <p className="mt-3 text-xs text-amber-800">A run is currently active. Filters are locked until it finishes or is stopped.</p>}
+            {pollingId && <p className="mt-2.5 text-xs text-amber-800">A run is currently active. Filters are locked until it finishes or is stopped.</p>}
           </section>
 
           {/* Step 2: Preview & Run (Primary Run CTA lives right inside the Preview card) */}
