@@ -273,21 +273,6 @@ export default function ChatWidget() {
   }
   return (
     <>
-      {/* Floating Copilot Launcher Button */}
-      {!isOpen && (
-        <button
-          onClick={() => setIsOpen(true)}
-          className="fixed bottom-5 right-4 sm:right-6 z-40 workspace-button shadow-sm"
-          aria-label="Open AI Copilot"
-        >
-          <svg aria-hidden="true" className="h-4 w-4 text-blue-700" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 4h14v10H8l-5 3V4Z" /></svg>
-          <span>AI Copilot</span>
-          <kbd className="hidden sm:inline-block px-1.5 py-0.5 bg-gray-50 text-xs text-gray-500 rounded font-mono border border-gray-200">
-            ⌘K
-          </kbd>
-        </button>
-      )}
-
       {/* Slide-over Agent Drawer */}
       {isOpen && (
         <div role="complementary" aria-label="AI Copilot" className="workspace-page fixed inset-y-0 right-0 z-50 w-full max-w-lg bg-white shadow-xl border-l border-gray-200 flex flex-col">

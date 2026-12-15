@@ -6,10 +6,30 @@ import { usePathname } from 'next/navigation';
 import { useApp } from '@/lib/context';
 import { canUseApparelAttribution } from '@/lib/apparel-attribution';
 
-const links = [
+type NavLink = {
+  href: string;
+  label: string;
+  group: 'whitelisting' | 'campaigns' | 'workspace';
+  icon: React.ReactNode;
+};
+
+const links: NavLink[] = [
+  {
+    href: '/briefs',
+    label: 'Jira Briefs',
+    group: 'whitelisting',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 4h12v12H4z" />
+        <path d="M4 9h12" />
+        <path d="M9 4v12" />
+      </svg>
+    ),
+  },
   {
     href: '/',
     label: 'Dashboard',
+    group: 'whitelisting',
     icon: (
       <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <rect x="2" y="2" width="7" height="7" rx="1.5" />
@@ -21,7 +41,8 @@ const links = [
   },
   {
     href: '/submit',
-    label: 'Submit Templates',
+    label: 'Upload templates',
+    group: 'whitelisting',
     icon: (
       <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M10 3v10M6 9l4 4 4-4M3 15h14" />
@@ -29,9 +50,20 @@ const links = [
     ),
   },
   {
+    href: '/activity',
+    label: 'Activity Logs',
+    group: 'whitelisting',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="10" cy="10" r="7" />
+        <polyline points="10 6 10 10 13 13" />
+      </svg>
+    ),
+  },
+  {
     href: '/moengage-campaigns',
     label: 'MoEngage Campaigns',
-    subtitle: 'WhatsApp, Email & Push builder',
+    group: 'campaigns',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -42,29 +74,9 @@ const links = [
     ),
   },
   {
-    href: '/activity',
-    label: 'Activity Logs',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="10" cy="10" r="7" />
-        <polyline points="10 6 10 10 13 13" />
-      </svg>
-    ),
-  },
-  {
-    href: '/briefs',
-    label: 'Jira Briefs',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4 4h12v12H4z" />
-        <path d="M4 9h12" />
-        <path d="M9 4v12" />
-      </svg>
-    ),
-  },
-  {
     href: '/work-management',
     label: 'Work Management',
+    group: 'campaigns',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -78,19 +90,17 @@ const links = [
   {
     href: '/moengage-ops',
     label: 'MoEngage Ops',
+    group: 'campaigns',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M3 3v18h18" />
-        <path d="M18 17V9" />
-        <path d="M13 17V5" />
-        <path d="M8 17v-3" />
+        <path d="M3 12h4l3-7 4 14 3-7h4" />
       </svg>
     ),
   },
   {
     href: '/apparel/attribution',
     label: 'Apparel Attribution',
-    subtitle: 'WhatsApp, SMS & RCS reporting',
+    group: 'campaigns',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 3v18h18" />
@@ -101,25 +111,31 @@ const links = [
   {
     href: '/tata/click-count',
     label: 'Tata Click Counts',
-    subtitle: 'Unique clicks across five channels',
+    group: 'campaigns',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M3 3v18h18" />
-        <path d="M7 17v-4M12 17V7M17 17v-7" />
+        <path d="M4 4l7 16 2.5-6.5L20 11 4 4z" />
       </svg>
     ),
   },
   {
     href: '/settings',
     label: 'Settings',
+    group: 'workspace',
     icon: (
-      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="10" cy="10" r="3" />
-        <path d="M16.24 7.76a6 6 0 0 1 0 4.48m-2.48 2.48a6 6 0 0 1-4.48 0m-2.48-2.48a6 6 0 0 1 0-4.48m2.48-2.48a6 6 0 0 1 4.48 0" />
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
       </svg>
     ),
   },
 ];
+
+const GROUP_TITLES: Record<NavLink['group'], string> = {
+  whitelisting: 'Whitelisting',
+  campaigns: 'Campaigns & Reporting',
+  workspace: 'Workspace',
+};
 
 export default function Nav() {
   const pathname = usePathname();
@@ -135,24 +151,25 @@ export default function Nav() {
     logout,
   } = useApp();
   const canViewAll = currentUser?.role === 'superadmin';
-  const canViewTataClickCounts = Boolean(currentUser && (
+  const isTataScope = Boolean(currentUser && (
     currentUser.tenant_id === 'tata' ||
     (canViewAll && ['all', 'tata', 'tcl_promo', 'tcl_trans', 'tchfl', 'wealth', 'moneyfy'].includes(account))
   ));
-  const canViewJira = Boolean(currentUser && (currentUser.tenant_id === 'tata' ||
-    (canViewAll && ['all', 'tata', 'tcl_promo', 'tcl_trans', 'tchfl', 'wealth', 'moneyfy'].includes(account))));
-  const primaryRoutes = canViewJira ? ['/briefs', '/', '/activity', '/settings'] : ['/', '/submit', '/activity', '/settings'];
+  const isApparelScope = canUseApparelAttribution(currentUser, account);
+
   const visibleLinks = links.filter((link) => {
-    if (link.href === '/briefs' && !canViewJira) return false;
-    if (link.href === '/apparel/attribution' && !canUseApparelAttribution(currentUser, account)) return false;
-    if (link.href === '/tata/click-count' && !canViewTataClickCounts) return false;
-    if (link.href === '/moengage-ops' && currentUser?.tenant_id !== 'tata' && !canViewAll) return false;
+    if (link.href === '/briefs' && !isTataScope) return false;
+    if (link.href === '/apparel/attribution' && !isApparelScope) return false;
+    if (link.href === '/tata/click-count' && !isTataScope) return false;
+    if (link.href === '/moengage-ops' && !isTataScope) return false;
     return true;
   });
 
   if (pathname === '/login' || pathname === '/signup') {
     return null;
   }
+
+  const groups: NavLink['group'][] = ['whitelisting', 'campaigns', 'workspace'];
 
   return (
     <>
@@ -180,7 +197,7 @@ export default function Nav() {
       }
     }} className={`fixed top-0 left-0 w-64 h-dvh overflow-y-auto bg-gray-100 border-r border-gray-200 flex-col z-50 md:z-30 ${mobileOpen ? 'flex' : 'hidden md:flex'}`}>
       <button id="workspace-navigation-close" type="button" onClick={() => { setMobileOpen(false); document.getElementById('workspace-menu-toggle')?.focus(); }} className="md:hidden self-end rounded-lg border border-gray-200 m-3 px-3 py-2 text-sm font-medium">Close navigation</button>
-      <div className="px-6 py-6">
+      <div className="px-6 py-5">
         <div className="flex items-center gap-2.5">
           <img src="/logo.svg" alt="" className="w-8 h-8 rounded-lg shrink-0" />
           <div>
@@ -190,47 +207,66 @@ export default function Nav() {
         </div>
       </div>
 
-
       {/* Navigation Links */}
-      <nav className="flex-1 px-3 pb-5 space-y-4" aria-label="Main navigation">
-        {[primaryRoutes.flatMap((href) => visibleLinks.filter((link) => link.href === href)),
-          visibleLinks.filter((link) => !primaryRoutes.includes(link.href))].map((group, index) => {
-          const items = group.map((link) => {
-            const href = link.href === '/moengage-campaigns' && canUseApparelAttribution(currentUser, account) ? '/apparel/campaigns' : link.href;
-            const active = href === '/' ? pathname === '/' : pathname.startsWith(href);
-            return (
-              <Link key={link.href} href={href} onClick={() => setMobileOpen(false)} aria-current={active ? 'page' : undefined}
-                className={`workspace-nav-link flex items-center gap-2 px-3 py-2.5 md:py-1.5 rounded-lg text-sm transition-colors ${active ? 'font-medium bg-white text-gray-900' : index === 0 ? 'font-medium text-gray-800 hover:bg-white/70' : 'font-normal text-gray-600 hover:bg-white/70 hover:text-gray-900'}`}>
-                <span aria-hidden="true" className="shrink-0 text-gray-500">{link.icon}</span>
-                <span>{link.href === '/submit' ? 'Upload templates' : link.label}</span>
-              </Link>
-            );
-          });
-          return index === 0 ? <div key="primary" className="space-y-1">{items}</div> : (
-            <div key="secondary" className="space-y-1 border-t border-gray-200 pt-3">
-              {items}
+      <nav className="flex-1 px-3 pb-4 space-y-5" aria-label="Main navigation">
+        {groups.map((groupKey) => {
+          const groupItems = visibleLinks.filter((link) => link.group === groupKey);
+          if (!groupItems.length && groupKey !== 'workspace') return null;
+
+          return (
+            <div key={groupKey} className="space-y-1">
+              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                {GROUP_TITLES[groupKey]}
+              </div>
+              {groupItems.map((link) => {
+                const isApparelCampaigns = link.href === '/moengage-campaigns' && isApparelScope;
+                const href = isApparelCampaigns ? '/apparel/campaigns' : link.href;
+                const label = isApparelCampaigns ? 'WhatsApp Drafts' : link.label;
+                const active = href === '/' ? pathname === '/' : pathname.startsWith(href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={href}
+                    onClick={() => setMobileOpen(false)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`workspace-nav-link flex items-center gap-2.5 px-3 py-2 md:py-1.5 rounded-lg text-sm transition-colors ${
+                      active
+                        ? 'font-medium bg-white text-gray-900 shadow-xs'
+                        : 'font-normal text-gray-700 hover:bg-white/70 hover:text-gray-900'
+                    }`}
+                  >
+                    <span aria-hidden="true" className={`shrink-0 ${active ? 'text-blue-700' : 'text-gray-500'}`}>{link.icon}</span>
+                    <span className="truncate">{label}</span>
+                  </Link>
+                );
+              })}
+
+              {groupKey === 'workspace' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    window.dispatchEvent(new CustomEvent('toggle-copilot'));
+                  }}
+                  className="workspace-nav-link w-full flex items-center justify-between px-3 py-2 md:py-1.5 rounded-lg text-sm font-normal text-gray-700 hover:bg-white/70 hover:text-gray-900 transition-colors text-left"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <svg aria-hidden="true" width="18" height="18" className="shrink-0 text-gray-500" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <path d="M3 4h14v10H8l-5 3V4Z" />
+                    </svg>
+                    <span className="truncate">AI Copilot</span>
+                  </span>
+                  <kbd className="px-1.5 py-0.5 bg-white text-xs text-gray-500 rounded font-mono border border-gray-200">
+                    ⌘K
+                  </kbd>
+                </button>
+              )}
             </div>
           );
         })}
-
-        {/* AI Copilot Trigger */}
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new CustomEvent('toggle-copilot'))}
-          className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors group text-left mt-2"
-        >
-          <div className="flex items-center gap-3">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 4h14v10H8l-5 3V4Z" /></svg>
-            <span>AI Copilot</span>
-          </div>
-          <kbd className="px-1.5 py-0.5 bg-white text-xs text-gray-500 rounded font-mono border border-gray-200">
-            ⌘K
-          </kbd>
-        </button>
       </nav>
 
-      {/* Footer Info */}
-      {/* Active User Card & Target */}
+      {/* Active User Card & Workspace */}
       <div className="p-4 border-t border-gray-200 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
@@ -259,7 +295,7 @@ export default function Nav() {
         <div className="flex items-center justify-between text-xs text-gray-500 pt-2 border-t border-gray-200">
           <span>Workspace</span>
           <span className="font-mono font-medium text-gray-700 text-xs">
-            {currentUser?.tenant_id || account}
+            {account === 'all' ? 'all' : account}
           </span>
         </div>
       </div>
