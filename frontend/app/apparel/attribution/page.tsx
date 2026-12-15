@@ -157,7 +157,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
           if (live.current) {
             connectionRef.current = connValue;
             setConnection(connValue);
-            setBrands((old) => (old.length ? old.filter((brand) => connValue.brands.includes(brand)) : connValue.brands));
+            setBrands((old) => (old.length ? old.filter((brand) => connValue.brands.includes(brand)) : connValue.brands.filter((brand) => brand.toLowerCase() !== 'agipl')));
           }
         } catch (err) {
           errors.google = `Could not connect the approved sheet: ${err instanceof Error ? err.message : String(err)}`;
@@ -349,7 +349,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
       if (!live.current) return;
       connectionRef.current = value;
       setConnection(value);
-      setBrands((old) => (old.length ? old.filter((brand) => value.brands.includes(brand)) : value.brands));
+      setBrands((old) => (old.length ? old.filter((brand) => value.brands.includes(brand)) : value.brands.filter((brand) => brand.toLowerCase() !== 'agipl')));
       setNotice(`Connected to ${value.spreadsheet_title} / ${value.worksheet_title}.`);
     });
   }
@@ -428,7 +428,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
   }
 
   function resetFilters() {
-    setBrands(supportedSheetBrands);
+    setBrands(supportedSheetBrands.filter((brand) => brand.toLowerCase() !== 'agipl'));
     setChannels([]);
     setDateFrom('');
     setDateTo('');
@@ -647,17 +647,34 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                 )}
               </div>
 
-              {/* AGIPL target (only shown when AGIPL is checked) */}
+              {/* AGIPL target (only shown when AGIPL is selected) */}
               {hasAgipl && (
-                <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                  <label className="block max-w-sm text-sm font-medium text-gray-700">
-                    AGIPL attribution target
-                    <select value={agiplTarget} onChange={(event) => setAgiplTarget(event.target.value)} className={`${input} mt-1.5`}>
-                      <option value="">Choose a supported brand</option>
-                      {targetBrands.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
-                    </select>
-                  </label>
-                  <p className="mt-1.5 text-xs text-gray-500">AGIPL cannot attribute to itself; select which brand&apos;s MoEngage report to query.</p>
+                <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 space-y-2.5">
+                  <div>
+                    <span className="text-sm font-medium text-gray-700">AGIPL attribution target</span>
+                    <p className="mt-0.5 text-xs text-gray-500">Choose which brand&apos;s purchases to count inside AGIPL_Master_DB for AGIPL campaigns.</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="AGIPL attribution target">
+                    {targetBrands.map((brand) => {
+                      const active = agiplTarget === brand;
+                      return (
+                        <button
+                          key={brand}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setAgiplTarget(brand)}
+                          className={`rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${
+                            active
+                              ? 'border-blue-600 bg-blue-600 text-white'
+                              : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                          }`}
+                        >
+                          {brand}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
