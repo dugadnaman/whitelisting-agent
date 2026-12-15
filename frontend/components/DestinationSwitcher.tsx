@@ -10,12 +10,18 @@ const CHANNEL_NAMES: Record<Channel, string> = { whatsapp: 'WhatsApp', rcs: 'RCS
 
 export default function DestinationSwitcher() {
   const { account, channel, accounts, currentUser, getAccountLabel, setDestination } = useApp();
-  const campaignPage = usePathname() === '/apparel/campaigns' && account === 'apparel';
+  const pathname = usePathname();
+  const campaignPage = pathname === '/apparel/campaigns' && account === 'apparel';
+  const attributionPage = pathname === '/apparel/attribution' && account === 'apparel';
   const dialog = useRef<HTMLDialogElement>(null);
   const [nextAccount, setNextAccount] = useState(account);
   const [nextChannel, setNextChannel] = useState<Channel>(channel);
   const [message, setMessage] = useState('');
-  const label = campaignPage ? 'Apparel · WhatsApp drafts' : destinationLabel(account, channel, getAccountLabel(account));
+  const label = campaignPage
+    ? 'Apparel · WhatsApp drafts'
+    : attributionPage
+      ? 'Apparel · Attribution & reporting'
+      : destinationLabel(account, channel, getAccountLabel(account));
 
   const open = () => {
     setNextAccount(account);
@@ -28,7 +34,7 @@ export default function DestinationSwitcher() {
     <section aria-label="Whitelisting destination" className="px-4 sm:px-6 xl:px-8 py-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-gray-500">{campaignPage ? 'Campaign workspace · Draft only' : account === 'all' ? 'Viewing overview' : 'Whitelisting for'}</p>
+          <p className="text-xs font-medium text-gray-500">{campaignPage ? 'Campaign workspace · Draft only' : attributionPage ? 'Workspace · Channel-independent' : account === 'all' ? 'Viewing overview' : 'Whitelisting for'}</p>
           <p id="current-destination" aria-live="polite" className="text-sm font-medium text-gray-900 break-words">{label}</p>
         </div>
         <button type="button" onClick={open} aria-haspopup="dialog" className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Change <svg aria-hidden="true" className="h-3.5 w-3.5 text-gray-500" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 8l4 4 4-4" /></svg></button>
