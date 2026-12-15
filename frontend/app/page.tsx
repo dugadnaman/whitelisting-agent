@@ -34,6 +34,17 @@ function StatusBadge({ template }: { template: Parameters<typeof templateOutcome
 
 function LiveBadge({ live, existsOnWaba, channel }: { live?: boolean; existsOnWaba?: boolean; channel?: string }) {
   if (channel === 'sms' && (live || existsOnWaba)) return <span className="rounded bg-sky-50 px-1.5 py-0.5 text-xs font-medium text-sky-800 border border-sky-200" title="Found in the VILPOWER DLT inventory; see approval status separately">On DLT portal</span>;
+  if (channel === 'rcs' && (live || existsOnWaba)) {
+    return (
+      <span
+        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-sky-50 text-sky-800 border border-sky-200"
+        title={live ? 'Seen in the last successful Karix RCS inventory read; approval is shown separately' : 'Recorded in a previous Karix RCS inventory read; approval is shown separately'}
+      >
+        <span className={`w-1.5 h-1.5 rounded-full ${live ? 'bg-emerald-500' : 'bg-sky-500'}`} />
+        Seen on Karix
+      </span>
+    );
+  }
   if (live) {
     return (
       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-sky-50 text-sky-800 border border-sky-200" title="Seen in the last successful provider inventory read; approval is shown separately">
@@ -135,7 +146,7 @@ export default function DashboardPage() {
   const syncDestinationReady = (account !== 'apparel' || Boolean(selectedWorkspace && !workspaceLoading && !workspaceError))
     && (!botFilter || !syncBotId || botFilter === syncBotId);
   const syncBusy = syncingRcs || Object.values(syncingSingleRcs).some(Boolean);
-  const syncDestinationLabel = account === 'apparel' ? selectedWorkspace?.name || 'Select workspace' : 'MoEngage';
+  const syncDestinationLabel = account === 'apparel' ? selectedWorkspace?.name || 'MoEngage' : 'MoEngage';
   const syncScope = `${account}:${channel}:${syncWorkspaceId}:${botFilter}`;
   const syncScopeRef = useRef(syncScope);
   const syncGenerationRef = useRef(0);
@@ -592,22 +603,7 @@ export default function DashboardPage() {
     setExpandedRow(null);
   };
 
-  // Distribution bar segments
   const total = stats?.total ?? 0;
-  const segs = channel === 'whatsapp'
-    ? [
-        { key: 'approved', label: 'Approved', value: stats?.approved ?? 0, color: 'bg-emerald-500' },
-        { key: 'pending', label: 'Pending', value: stats?.pending ?? 0, color: 'bg-amber-400' },
-        { key: 'rejected', label: 'Rejected', value: stats?.rejected ?? 0, color: 'bg-red-500' },
-        { key: 'failed', label: 'Pipeline Errors', value: stats?.failed ?? 0, color: 'bg-rose-400' },
-      ]
-    : [
-        { key: 'approved', label: 'Approved', value: stats?.approved ?? 0, color: 'bg-emerald-500' },
-        { key: 'pending', label: 'Pending', value: stats?.pending ?? 0, color: 'bg-amber-400' },
-        { key: 'failed', label: 'Failed', value: stats?.failed ?? 0, color: 'bg-red-500' },
-        { key: 'duplicate', label: 'Duplicate', value: stats?.duplicate ?? 0, color: 'bg-sky-500' },
-      ];
-  const distTotal = segs.reduce((acc, s) => acc + s.value, 0);
 
   // Clickable KPI cards set the status filter
   const kpiCards = channel === 'whatsapp'
@@ -697,17 +693,17 @@ export default function DashboardPage() {
 
       {/* APPAREL BRAND: DEDICATED KARIX RCS -> MOENGAGE SYNC STUDIO */}
       {account === 'apparel' && (
-        <section className="workspace-panel p-5">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <section className="workspace-panel p-4 sm:p-5">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-xl">
-              <p className="workspace-eyebrow mb-2">Apparel · RCS only</p>
+              <p className="workspace-eyebrow mb-1.5">Apparel · RCS only</p>
               <h2 className="text-lg font-medium text-gray-900">Sync to MoEngage</h2>
-              <p className="mt-2 text-sm leading-relaxed text-gray-600">
+              <p className="mt-1.5 text-sm leading-relaxed text-gray-600">
                 Pull approved Karix RCS templates into one selected destination. Duplicate detection and sender mapping stay scoped to that workspace.
               </p>
-              <a href="/settings" className="mt-3 inline-block text-sm font-medium text-blue-700 hover:underline">MoEngage connection settings →</a>
+              <a href="/settings" className="mt-2.5 inline-block text-sm font-medium text-blue-700 hover:underline">MoEngage connection settings →</a>
             </div>
-            <div className="flex min-w-0 flex-col gap-3 lg:w-96 lg:shrink-0">
+            <div className="flex min-w-0 flex-col gap-2.5 lg:w-96 lg:shrink-0">
               <label className="text-sm font-medium text-gray-700" htmlFor="rcs-bot-filter">Source Karix RCS Bot ID</label>
               <select
                 id="rcs-bot-filter"
@@ -724,7 +720,7 @@ export default function DashboardPage() {
                 <option value="">All RCS bots</option>
                 {botIds.map(id => <option key={id} value={id}>{id}</option>)}
               </select>
-              <p className="max-w-sm break-words text-sm text-gray-600">
+              <p className="max-w-sm break-words text-xs text-gray-500">
                 {botFilter ? `Showing and syncing only bot ${botFilter}.` : 'Showing all configured Karix RCS bots.'}
               </p>
               {botFilter && syncBotId && botFilter !== syncBotId && (
@@ -749,7 +745,7 @@ export default function DashboardPage() {
                 ))}
               </select>
               {syncBotId && (
-                <p className="max-w-sm break-words text-sm text-gray-600">
+                <p className="max-w-sm break-words text-xs text-gray-500">
                   Karix Bot ID: <span className="font-mono">{syncBotId}</span>. Only templates from this matching bot sync to this workspace.
                 </p>
               )}
@@ -764,11 +760,10 @@ export default function DashboardPage() {
                   <button type="button" disabled={syncBusy} onClick={() => setWorkspaceRevision((value) => value + 1)} className="ml-2 underline">Retry workspaces</button>
                 </p>
               ) : null}
-              <p className="max-w-sm text-sm text-gray-500">Missing a destination? Check the saved Apparel session and organization in <a href="/settings" className="underline">MoEngage connection settings</a>.</p>
               <button
                 onClick={handleSyncRcsToMoEngage}
                 disabled={syncBusy || !syncDestinationReady}
-                className="px-4 py-2.5 rounded-lg text-sm font-medium bg-blue-700 text-white hover:bg-blue-800 transition-colors flex items-center gap-2 disabled:opacity-60"
+                className="mt-1 px-4 py-2.5 rounded-lg text-sm font-medium bg-blue-700 text-white hover:bg-blue-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 {syncingRcs ? (
                   <>
@@ -783,7 +778,11 @@ export default function DashboardPage() {
                     <svg className="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
-                    <span>Sync Approved {botFilter ? 'Bot Templates' : 'RCS'} to {syncDestinationLabel}</span>
+                    <span>
+                      {selectedWorkspace
+                        ? `Sync Approved ${botFilter ? 'Bot Templates' : 'RCS'} to ${syncDestinationLabel}`
+                        : 'Select a workspace to sync'}
+                    </span>
                   </>
                 )}
               </button>
@@ -883,36 +882,6 @@ export default function DashboardPage() {
       )}
 
 
-      {/* Status distribution bar */}
-      {!statsLoading && distTotal > 0 && (
-        <div className="workspace-panel p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span className="text-sm font-medium text-gray-700">Status distribution</span>
-            <span className="text-xs text-gray-500">{distTotal.toLocaleString()} template{distTotal === 1 ? '' : 's'}</span>
-          </div>
-          <div className="flex h-2.5 w-full rounded-full overflow-hidden bg-gray-100">
-            {segs.map(seg =>
-              seg.value > 0 ? (
-                <div
-                  key={seg.key}
-                  className={seg.color}
-                  style={{ width: `${(seg.value / distTotal) * 100}%` }}
-                  title={`${seg.label}: ${seg.value}`}
-                />
-              ) : null
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
-            {segs.map(seg => (
-              <span key={seg.key} className="flex items-center gap-1.5 text-xs text-gray-600">
-                <span className={`w-2 h-2 rounded-full ${seg.color}`} />
-                {seg.label} <span className="font-medium text-gray-900">{seg.value.toLocaleString()}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Main grid: table + activity rail */}
       <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_19rem]">
         {/* Left: Templates table */}
@@ -932,7 +901,7 @@ export default function DashboardPage() {
                   type="search"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
-                  placeholder={channel === 'whatsapp' ? 'Template name or reference ID' : channel === 'rcs' ? 'Name, DLT ID, or sender' : 'Sender, ACK ID, or destination'}
+                  placeholder={channel === 'whatsapp' ? 'Template name or reference ID' : channel === 'rcs' ? 'Name, template ID, or bot' : 'Sender, ACK ID, or destination'}
                   className="workspace-search w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
@@ -1079,7 +1048,7 @@ export default function DashboardPage() {
           {/* Table */}
           <div className="workspace-panel overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[840px] text-left">
+              <table className="w-full text-left">
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-600">
                     {(channel === 'whatsapp' || channel === 'rcs') && (
@@ -1096,24 +1065,22 @@ export default function DashboardPage() {
                     )}
                     {channel === 'whatsapp' ? (
                       <>
-                        <th className="px-4 py-3">Template Name</th>
-                        <th className="px-4 py-3">Category</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Approval</th>
-                        <th className="px-4 py-3">Submitted By</th>
-                        <th className="px-4 py-3">Source</th>
-                        <th className="px-4 py-3">Submitted At</th>
-                        <th className="px-4 py-3 text-right">Details</th>
+                        <th className="px-3 py-3">Template Name</th>
+                        <th className="px-3 py-3">Category</th>
+                        <th className="px-3 py-3">Status</th>
+                        <th className="px-3 py-3">Submitted By</th>
+                        <th className="px-3 py-3">Source</th>
+                        <th className="px-3 py-3">Submitted At</th>
+                        <th className="px-3 py-3 text-right">Actions</th>
                       </>
                     ) : (
                       <>
-                        <th className="px-4 py-3">Template Name</th>
-                        <th className="px-4 py-3">Type</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Approval</th>
-                        <th className="px-4 py-3">Submitted By</th>
-                        <th className="px-4 py-3">Submitted At</th>
-                        <th className="px-4 py-3 text-right">Details</th>
+                        <th className="px-3 py-3">Template Name</th>
+                        <th className="px-3 py-3">Type</th>
+                        <th className="px-3 py-3">Status</th>
+                        <th className="px-3 py-3">Submitted By</th>
+                        <th className="px-3 py-3">Submitted At</th>
+                        <th className="px-3 py-3 text-right">Actions</th>
                       </>
                     )}
                   </tr>
@@ -1121,7 +1088,7 @@ export default function DashboardPage() {
                 <tbody className="divide-y divide-gray-200 text-sm text-gray-800">
                   {templatesLoading && templates.length === 0 ? (
                     <tr>
-                      <td colSpan={channel === 'whatsapp' ? 9 : channel === 'rcs' ? 8 : 7} className="px-6 py-12 text-center text-gray-500">
+                      <td colSpan={channel === 'whatsapp' ? 8 : channel === 'rcs' ? 7 : 6} className="px-6 py-12 text-center text-gray-500">
                         <div className="flex items-center justify-center gap-2">
                           <svg className="animate-spin h-4 w-4 text-blue-600" viewBox="0 0 24 24" fill="none">
                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -1133,7 +1100,7 @@ export default function DashboardPage() {
                     </tr>
                   ) : visibleTemplates.length === 0 ? (
                     <tr>
-                      <td colSpan={(channel === 'whatsapp' || channel === 'rcs') ? 9 : 8} className="px-6 py-12 text-center">
+                      <td colSpan={channel === 'whatsapp' ? 8 : channel === 'rcs' ? 7 : 6} className="px-6 py-12 text-center">
                         <div className="flex flex-col items-center gap-3">
                           <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-400">
                             <svg className="w-5 h-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -1205,34 +1172,30 @@ export default function DashboardPage() {
                                 />
                               </td>
                             )}
-                            <td className="px-4 py-3">
-                              <div className="flex items-center gap-2">
+                            <td className="px-3 py-3">
+                              <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="font-medium text-gray-900 font-mono text-sm">{t.template_name}</span>
                                 <LiveBadge live={t.live} existsOnWaba={t.exists_on_waba} channel={channel} />
                               </div>
                               <div className="text-xs text-gray-500 font-mono mt-1">
-                                {channel === 'whatsapp' ? (t.provider_ref_id ? `ID ${t.provider_ref_id}` : 'Not submitted yet') : ((t.template_id || t.provider_ref_id) ? `DLT ${t.template_id || t.provider_ref_id}` : '')}
+                                {channel === 'whatsapp' ? (t.provider_ref_id ? `ID ${t.provider_ref_id}` : 'Not submitted yet') : ((t.template_id || t.provider_ref_id) ? `${channel === 'sms' ? 'DLT' : 'ID'} ${t.template_id || t.provider_ref_id}` : '')}
                               </div>
                             </td>
 
                             {channel === 'whatsapp' && (
-                              <td className="px-4 py-3 text-gray-600">{getCategory(t)}</td>
+                              <td className="px-3 py-3 text-gray-600">{getCategory(t)}</td>
                             )}
 
                             {channel !== 'whatsapp' && (
-                              <td className="px-4 py-3 text-gray-600">
+                              <td className="px-3 py-3 text-gray-600">
                                 <div className="font-medium">{t.template_type || '—'}</div>
                                 {Array.isArray(t.sender_ids) && t.sender_ids.length > 0 && (
-                                  <div className="text-xs text-gray-500">{t.sender_ids.join(', ')}</div>
+                                  <div className="text-xs text-gray-500 font-mono">{t.sender_ids.join(', ')}</div>
                                 )}
                               </td>
                             )}
 
-                            <td className="px-4 py-3">
-                              <StatusBadge template={{ ...t, approval_status: undefined }} />
-                            </td>
-
-                            <td className="px-4 py-3">
+                            <td className="px-3 py-3">
                               <StatusBadge template={t} />
                               {rejectionReason && (
                                 <div className="text-xs text-red-600 mt-1 max-w-[180px] truncate" title={rejectionReason}>
@@ -1246,23 +1209,23 @@ export default function DashboardPage() {
                               )}
                             </td>
 
-                            <td className="px-4 py-3">
+                            <td className="px-3 py-3">
                               {t.submitted_by ? (
                                 <span className="inline-flex items-center gap-1.5">
                                   <span className="w-6 h-6 rounded-full bg-gray-100 text-gray-600 font-medium text-xs flex items-center justify-center shrink-0">
                                     {t.submitted_by.charAt(0).toUpperCase()}
                                   </span>
-                                  <span className="text-sm font-medium text-gray-700 truncate">{t.submitted_by}</span>
+                                  <span className="text-sm font-medium text-gray-700 truncate max-w-[110px]">{t.submitted_by}</span>
                                 </span>
                               ) : (
-                                <span className="text-sm text-gray-500">{channel === 'sms' ? 'VILPOWER Sync' : 'Karix Sync'}</span>
+                                <span className="text-sm text-gray-500 whitespace-nowrap">{channel === 'sms' ? 'VILPOWER Sync' : 'Karix Sync'}</span>
                               )}
                             </td>
 
                             {channel === 'whatsapp' && (
-                              <td className="px-4 py-3">
+                              <td className="px-3 py-3">
                                 {t.source_file ? (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-gray-50 border border-gray-200 text-xs font-mono text-gray-600 max-w-[150px] truncate" title={t.source_file}>
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-gray-50 border border-gray-200 text-xs font-mono text-gray-600 max-w-[140px] truncate" title={t.source_file}>
                                     {truncate(t.source_file, 20)}
                                   </span>
                                 ) : (
@@ -1271,34 +1234,36 @@ export default function DashboardPage() {
                               </td>
                             )}
 
-                            <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                            <td className="px-3 py-3 text-gray-500 whitespace-nowrap text-xs">
                               {formatDate(t.submitted_at)}
                             </td>
 
-                            <td className="px-4 py-3 text-right font-medium whitespace-nowrap">
-                              <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+                            <td className="px-3 py-3 text-right font-medium whitespace-nowrap">
+                              <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
                                 {channel === 'rcs' && (
                                   <button
                                     type="button"
                                     onClick={() => handleSyncSingleRcsToMoEngage(t)}
                                     disabled={syncBusy || !syncDestinationReady}
-                                    className={`px-2.5 py-1.5 rounded-lg text-sm font-medium border transition-colors flex items-center gap-1 cursor-pointer ${
+                                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors inline-flex items-center gap-1 max-w-[150px] truncate cursor-pointer disabled:opacity-50 ${
                                       syncedSingleRcs[t.template_name]
                                         ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
                                         : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
                                     }`}
-                                    title={`Sync this template to ${syncDestinationLabel}`}
+                                    title={account === 'apparel' && !selectedWorkspace ? 'Select a destination MoEngage workspace above first' : `Sync this template to ${syncDestinationLabel}`}
                                   >
                                     {syncingSingleRcs[t.template_name]
-                                      ? 'Syncing...'
+                                      ? 'Syncing…'
                                       : syncedSingleRcs[t.template_name]
-                                      ? `Synced to ${syncDestinationLabel}`
+                                      ? 'Synced'
+                                      : account === 'apparel' && !selectedWorkspace
+                                      ? 'Sync'
                                       : `Sync to ${syncDestinationLabel}`}
                                   </button>
                                 )}
                                 <button
                                   type="button"
-                                  className="rounded px-2 py-1.5 text-sm font-medium text-blue-700 hover:bg-gray-100"
+                                  className="rounded px-2 py-1.5 text-xs font-medium text-blue-700 hover:bg-gray-100"
                                   onClick={() => toggleRow(key)}
                                   aria-expanded={isExpanded}
                                   aria-label={`${isExpanded ? 'Hide' : 'Show'} details for ${t.template_name}`}
@@ -1311,7 +1276,7 @@ export default function DashboardPage() {
                           {/* Expandable detail panel */}
                           {isExpanded && (
                             <tr className="bg-gray-50/90 border-b border-gray-200">
-                              <td colSpan={channel === 'whatsapp' ? 9 : channel === 'rcs' ? 8 : 7} className="px-6 py-4">
+                              <td colSpan={channel === 'whatsapp' ? 8 : channel === 'rcs' ? 7 : 6} className="px-6 py-4">
                                 <div className="space-y-3">
                                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 text-sm break-words">
                                     <div>

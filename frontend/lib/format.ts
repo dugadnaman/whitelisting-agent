@@ -47,7 +47,7 @@ export function formatChannel(channel: string | null | undefined): string {
     case 'whatsapp':
       return 'WhatsApp';
     case 'rcs':
-      return 'RCS (DLT)';
+      return 'RCS';
     case 'sms':
       return 'SMS (DLT)';
     case 'all':
