@@ -670,9 +670,16 @@ export default function DashboardPage() {
         { key: 'total', label: 'Total Templates', value: total, dot: 'bg-gray-600', statusValue: '' },
       ];
 
+  const sortedWorkspaces = [...syncWorkspaces].sort((a, b) => {
+    const aLinked = a.bot_id ? 0 : 1;
+    const bLinked = b.bot_id ? 0 : 1;
+    if (aLinked !== bLinked) return aLinked - bLinked;
+    return a.name.localeCompare(b.name);
+  });
+
   return (
-    <div className="workspace-page space-y-6">
-      <header className="space-y-4 border-b border-gray-200 pb-5">
+    <div className={`workspace-page ${account === 'apparel' ? 'space-y-4' : 'space-y-6'}`}>
+      <header className={`${account === 'apparel' ? 'space-y-2.5 pb-3.5' : 'space-y-4 pb-5'} border-b border-gray-200`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="workspace-eyebrow mb-1.5">Campaign operations</p>
@@ -743,14 +750,11 @@ export default function DashboardPage() {
 
       {/* APPAREL BRAND: WORKSPACE CARDS + COMMAND SYNC STRIP */}
       {account === 'apparel' && (
-        <section aria-label="Sync to MoEngage" className="workspace-panel p-4 sm:p-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="workspace-eyebrow mb-1">Apparel · RCS → MoEngage</p>
-              <h2 className="text-lg font-semibold text-gray-900">Choose a Brand Workspace to Sync</h2>
-              <p className="mt-1 text-[13px] text-gray-600">
-                Select a MoEngage workspace below to lock its linked Karix RCS Bot ID and filter the template queue.
-              </p>
+        <section aria-label="Sync to MoEngage" className="workspace-panel p-3.5 sm:p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <h2 className="text-[15px] font-semibold text-gray-900">Sync to MoEngage</h2>
+              <span className="text-xs text-gray-500">Pick a workspace to lock its Karix bot and filter the queue below.</span>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
               <button
@@ -762,7 +766,7 @@ export default function DashboardPage() {
                   setSelectedTemplates(new Set());
                   setExpandedRow(null);
                 }}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-60 ${
+                className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-60 ${
                   !botFilter
                     ? 'border-gray-900 bg-gray-900 text-white'
                     : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
@@ -771,19 +775,19 @@ export default function DashboardPage() {
                 All bots ({templatesLoading && templates.length === 0 ? '…' : templates.length.toLocaleString()})
               </button>
               <a href="/settings" className="text-xs font-medium text-brand-700 hover:underline">
-                MoEngage connection settings →
+                MoEngage settings →
               </a>
             </div>
           </div>
 
           {workspaceLoading ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Loading MoEngage workspaces">
-              {[0, 1, 2, 3].map((slot) => (
-                <div key={slot} className="h-[84px] rounded-xl border border-gray-200 bg-gray-50 animate-pulse" />
+            <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="Loading MoEngage workspaces">
+              {[0, 1, 2, 3, 4].map((slot) => (
+                <div key={slot} className="h-[54px] rounded-xl border border-gray-200 bg-gray-50 animate-pulse" />
               ))}
             </div>
           ) : workspaceError ? (
-            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex flex-wrap items-center justify-between gap-2">
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 flex flex-wrap items-center justify-between gap-2">
               <span>{workspaceError}</span>
               <button
                 type="button"
@@ -795,8 +799,8 @@ export default function DashboardPage() {
               </button>
             </div>
           ) : syncWorkspaces.length === 0 ? (
-            <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600 flex flex-wrap items-center justify-between gap-2">
-              <span>No active workspaces available. Check the saved Apparel session in MoEngage connection settings.</span>
+            <div className="rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-600 flex flex-wrap items-center justify-between gap-2">
+              <span>No active workspaces available. Check the saved Apparel session in MoEngage settings.</span>
               <button
                 type="button"
                 disabled={syncBusy}
@@ -807,8 +811,8 @@ export default function DashboardPage() {
               </button>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {syncWorkspaces.map((workspace) => {
+            <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
+              {sortedWorkspaces.map((workspace) => {
                 const active = syncWorkspaceId === workspace.id;
                 const approvedForBot = workspace.bot_id
                   ? templates.filter((t) => templateMatchesBot(t, workspace.bot_id!) && templateMatchesStatus(t, 'approved')).length
@@ -819,6 +823,7 @@ export default function DashboardPage() {
                     type="button"
                     disabled={syncBusy}
                     aria-pressed={active}
+                    title={`Workspace: ${workspace.name} (${workspace.id})${workspace.bot_id ? ` · Bot: ${workspace.bot_id}` : ''}`}
                     onClick={() => {
                       if (syncBusyRef.current) return;
                       setSyncWorkspaceId(workspace.id);
@@ -828,35 +833,29 @@ export default function DashboardPage() {
                       setSyncedSingleRcs({});
                       setSyncRcsFeedback(null);
                     }}
-                    className={`group text-left rounded-xl border p-3.5 transition-all disabled:opacity-60 ${
+                    className={`group text-left rounded-xl border px-3 py-2 transition-all disabled:opacity-60 ${
                       active
                         ? 'border-brand-600 bg-brand-50/45 ring-1 ring-brand-500 shadow-2xs'
                         : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/70'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-gray-900 truncate">{workspace.name}</span>
-                      <span className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-medium ${
-                        active ? 'bg-brand-100 text-brand-800' : 'bg-gray-100 text-gray-600'
-                      }`}>
-                        {workspace.id}
-                      </span>
+                      <span className="text-[13px] font-semibold text-gray-900 truncate">{workspace.name}</span>
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${
+                        active ? 'bg-brand-600' : workspace.bot_id ? 'bg-emerald-500' : 'bg-gray-300'
+                      }`} />
                     </div>
-                    <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
-                      <span className="font-mono text-[11.5px] text-gray-500 truncate" title={workspace.bot_id || 'Unlinked bot'}>
-                        {workspace.bot_id ? `Bot: ${workspace.bot_id}` : 'Bot unlinked'}
+                    <div className="mt-1 flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-mono text-gray-500 truncate">
+                        {workspace.bot_id || 'Bot unlinked'}
                       </span>
-                      <span className={`shrink-0 font-semibold tabular-nums ${
-                        !workspace.bot_id
-                          ? 'text-gray-400'
-                          : approvedForBot > 0
-                            ? 'text-emerald-700'
-                            : 'text-gray-500'
-                      }`}>
-                        {workspace.bot_id
-                          ? (templatesLoading && templates.length === 0 ? '…' : `${approvedForBot.toLocaleString()} approved`)
-                          : 'Check settings'}
-                      </span>
+                      {workspace.bot_id && (
+                        <span className={`shrink-0 font-semibold tabular-nums ${
+                          approvedForBot > 0 ? 'text-emerald-700' : 'text-gray-400'
+                        }`}>
+                          {templatesLoading && templates.length === 0 ? '…' : `${approvedForBot.toLocaleString()} ready`}
+                        </span>
+                      )}
                     </div>
                   </button>
                 );
@@ -865,10 +864,10 @@ export default function DashboardPage() {
           )}
 
           {/* Compact Command Sync Strip */}
-          <div className="rounded-xl border border-gray-200 bg-gray-50/80 px-3.5 py-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-2.5 text-xs min-w-0">
-              <label htmlFor="rcs-bot-filter" className="font-semibold uppercase tracking-wide text-gray-500">
-                Source Bot
+          <div className="rounded-xl border border-gray-200 bg-gray-50/80 px-3.5 py-2.5 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
+              <label htmlFor="rcs-bot-filter" className="font-semibold uppercase tracking-wide text-gray-500 shrink-0">
+                Bot
               </label>
               <select
                 id="rcs-bot-filter"
@@ -880,23 +879,26 @@ export default function DashboardPage() {
                   setExpandedRow(null);
                 }}
                 disabled={templatesLoading || syncBusy}
-                className="min-w-0 max-w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-mono font-medium text-gray-900 disabled:opacity-60"
+                className="min-w-0 max-w-[13rem] rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-mono font-medium text-gray-900 disabled:opacity-60"
               >
                 <option value="">All RCS bots</option>
                 {botIds.map(id => <option key={id} value={id}>{id}</option>)}
               </select>
-              <span className="text-gray-400" aria-hidden="true">→</span>
-              <span className="font-semibold uppercase tracking-wide text-gray-500">Destination</span>
-              <span className={`inline-flex items-center rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
-                selectedWorkspace
-                  ? 'border-gray-300 bg-white text-gray-900'
-                  : 'border-dashed border-gray-300 bg-white/70 text-gray-500'
-              }`}>
-                {selectedWorkspace ? `${selectedWorkspace.name} (${selectedWorkspace.id})` : 'Select a workspace above'}
+              <span className="text-gray-400 shrink-0" aria-hidden="true">→</span>
+              <span className="font-semibold uppercase tracking-wide text-gray-500 shrink-0">Workspace</span>
+              <span
+                title={selectedWorkspace ? `${selectedWorkspace.name} (${selectedWorkspace.id})` : undefined}
+                className={`inline-flex items-center rounded-lg border px-2.5 py-1.5 text-xs font-medium truncate max-w-[16rem] ${
+                  selectedWorkspace
+                    ? 'border-gray-300 bg-white text-gray-900'
+                    : 'border-dashed border-gray-300 bg-white/70 text-gray-500'
+                }`}
+              >
+                {selectedWorkspace ? selectedWorkspace.name : 'Select a workspace above'}
               </span>
               {botFilter && syncBotId && botFilter !== syncBotId && (
                 <span role="alert" className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800">
-                  Mismatch: workspace expects bot {syncBotId}
+                  Expects bot {syncBotId}
                 </span>
               )}
             </div>
@@ -904,13 +906,13 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               {selectedWorkspace && syncDestinationReady && (
                 <span className="text-xs font-medium text-gray-600 tabular-nums">
-                  {apparelQueueTabs[0].count.toLocaleString()} approved in scope
+                  {apparelQueueTabs[0].count.toLocaleString()} approved ready
                 </span>
               )}
               <button
                 onClick={handleSyncRcsToMoEngage}
                 disabled={syncBusy || !syncDestinationReady}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-brand-700 text-white hover:bg-brand-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
+                className="px-3.5 py-1.5 rounded-lg text-[13px] font-medium bg-brand-700 text-white hover:bg-brand-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer disabled:cursor-not-allowed"
               >
                 {syncingRcs ? (
                   <>
@@ -1040,52 +1042,71 @@ export default function DashboardPage() {
               {templatesLoading ? 'Refreshing inventory…' : templatesError ? `${visibleTemplates.length.toLocaleString()} retained · inventory unavailable` : `${visibleTemplates.length.toLocaleString()} shown${(operatorFilter !== 'all' || (apparelRcs && Boolean(botFilter)) || Boolean(statusFilter)) && templates.length > 0 ? ` of ${templates.length.toLocaleString()} fetched` : ''}`}
             </span>
           </div>
-          <div className="workspace-panel space-y-4 p-4">
-            {apparelRcs && (
-              <div className="flex flex-wrap items-center gap-1.5 border-b border-gray-100 pb-3" role="tablist" aria-label="Template status queue">
-                {apparelQueueTabs.map((tab) => {
-                  const active = statusFilter === tab.statusValue;
-                  return (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => {
-                        setStatusFilter(tab.statusValue);
-                        setSelectedTemplates(new Set());
-                      }}
-                      className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                        active
-                          ? 'border-gray-900 bg-gray-900 text-white'
-                          : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-                      }`}
-                    >
-                      <span className={`h-1.5 w-1.5 rounded-full ${tab.dot}`} />
-                      <span>{tab.label}</span>
-                      <span className={`rounded px-1.5 py-0.5 text-[11px] tabular-nums ${
-                        active ? 'bg-white/15 text-white' : 'bg-gray-100 text-gray-600'
-                      }`}>
-                        {templatesLoading && templates.length === 0 ? '…' : tab.count.toLocaleString()}
-                      </span>
-                    </button>
-                  );
-                })}
+          <div className="workspace-panel space-y-3 p-3.5">
+            {apparelRcs ? (
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Template status queue">
+                  {apparelQueueTabs.map((tab) => {
+                    const active = statusFilter === tab.statusValue;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => {
+                          setStatusFilter(tab.statusValue);
+                          setSelectedTemplates(new Set());
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'border-gray-900 bg-gray-900 text-white'
+                            : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${tab.dot}`} />
+                        <span>{tab.label}</span>
+                        <span className={`rounded px-1.5 py-0.5 text-[11px] tabular-nums ${
+                          active ? 'bg-white/15 text-white' : 'bg-gray-100 text-gray-600'
+                        }`}>
+                          {templatesLoading && templates.length === 0 ? '…' : tab.count.toLocaleString()}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
+                  <label htmlFor="inventory-search" className="sr-only">Search inventory</label>
+                  <input
+                    id="inventory-search"
+                    type="search"
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    placeholder="Search name, template ID, or bot…"
+                    className="workspace-search w-full sm:w-64 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                  />
+                  {operators.length > 0 && (
+                    <select id="inventory-operator" aria-label="Submitted by" value={operatorFilter} onChange={e => setOperatorFilter(e.target.value)} className="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100">
+                      <option value="all">All Operators</option>
+                      {operatorFilter !== 'all' && !operators.includes(operatorFilter) && <option value={operatorFilter}>{operatorFilter}</option>}
+                      {operators.map(op => <option key={op} value={op}>{op}</option>)}
+                    </select>
+                  )}
+                </div>
               </div>
-            )}
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="min-w-0 flex-[2_1_240px]">
-                <label htmlFor="inventory-search" className="mb-1.5 block text-sm font-medium text-gray-700">Search inventory</label>
-                <input
-                  id="inventory-search"
-                  type="search"
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder={channel === 'whatsapp' ? 'Template name or reference ID' : channel === 'rcs' ? 'Name, template ID, or bot' : 'Sender, ACK ID, or destination'}
-                  className="workspace-search w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                />
-              </div>
-              {!apparelRcs && (
+            ) : (
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="min-w-0 flex-[2_1_240px]">
+                  <label htmlFor="inventory-search" className="mb-1.5 block text-sm font-medium text-gray-700">Search inventory</label>
+                  <input
+                    id="inventory-search"
+                    type="search"
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    placeholder={channel === 'whatsapp' ? 'Template name or reference ID' : channel === 'rcs' ? 'Name, template ID, or bot' : 'Sender, ACK ID, or destination'}
+                    className="workspace-search w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                  />
+                </div>
                 <div className="min-w-0 flex-1 basis-40">
                   <label htmlFor="inventory-status" className="mb-1.5 block text-sm font-medium text-gray-700">Status</label>
                   <select id="inventory-status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100">
@@ -1108,8 +1129,6 @@ export default function DashboardPage() {
                     )}
                   </select>
                 </div>
-              )}
-              {(!apparelRcs || operators.length > 0) && (
                 <div className="min-w-0 flex-1 basis-40">
                   <label htmlFor="inventory-operator" className="mb-1.5 block text-sm font-medium text-gray-700">Submitted by</label>
                   <select id="inventory-operator" value={operatorFilter} onChange={e => setOperatorFilter(e.target.value)} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100">
@@ -1118,8 +1137,8 @@ export default function DashboardPage() {
                     {operators.map(op => <option key={op} value={op}>{op}</option>)}
                   </select>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
             {hasFilters && (
               <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
                 <span className="text-xs text-gray-500">Active filters</span>
