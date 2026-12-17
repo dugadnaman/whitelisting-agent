@@ -22,6 +22,18 @@ export default function DestinationSwitcher({ collapsed = false }: { collapsed?:
     : attributionPage
       ? 'Apparel · Attribution'
       : destinationLabel(account, channel, getAccountLabel(account));
+  const primaryName = campaignPage || attributionPage
+    ? 'Apparel Brand'
+    : account === 'all'
+      ? 'All Accounts'
+      : getAccountLabel(account);
+  const subLabel = campaignPage
+    ? 'WhatsApp drafts'
+    : attributionPage
+      ? 'Attribution & reporting'
+      : account === 'all'
+        ? 'Overview only'
+        : CHANNEL_NAMES[channel];
   const eyebrow = campaignPage
     ? 'Campaigns · Draft only'
     : attributionPage
@@ -48,13 +60,14 @@ export default function DestinationSwitcher({ collapsed = false }: { collapsed?:
         aria-label={`Change workspace destination (current: ${label})`}
         className={
           collapsed
-            ? 'w-full md:w-10 md:h-10 flex items-center justify-between md:justify-center gap-2 rounded-lg border border-gray-700/80 bg-gray-800/80 px-3 py-2 md:p-0 text-left hover:border-gray-600 hover:bg-gray-800 transition-colors'
-            : 'w-full flex items-center justify-between gap-2 rounded-lg border border-gray-700/80 bg-gray-800/80 px-3 py-2 text-left hover:border-gray-600 hover:bg-gray-800 transition-colors'
+            ? 'w-full md:w-10 md:h-10 flex items-center justify-between md:justify-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.06] px-3 py-2.5 md:p-0 text-left hover:border-white/[0.18] hover:bg-white/[0.1] transition-colors'
+            : 'w-full flex items-center justify-between gap-2 rounded-lg border border-white/[0.1] bg-white/[0.06] px-3 py-2.5 text-left hover:border-white/[0.18] hover:bg-white/[0.1] transition-colors'
         }
       >
         <div className={collapsed ? 'min-w-0 md:hidden' : 'min-w-0'}>
-          <p className="text-[11px] font-medium uppercase tracking-wider text-gray-400 truncate">{eyebrow}</p>
-          <p id="current-destination" aria-live="polite" className="text-xs font-semibold text-white truncate mt-0.5">{label}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-gray-400 truncate">{eyebrow}</p>
+          <p id="current-destination" aria-live="polite" className="text-[13px] font-semibold text-white truncate mt-0.5">{primaryName}</p>
+          <p className="text-[11px] font-medium text-brand-300 truncate mt-0.5">{subLabel}</p>
         </div>
         {collapsed && (
           <span className="hidden md:inline-flex text-[11px] font-bold tracking-tight text-brand-300">{shortTag}</span>

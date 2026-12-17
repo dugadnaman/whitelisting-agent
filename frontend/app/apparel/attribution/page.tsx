@@ -841,10 +841,10 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                 <div className="mt-4 overflow-x-auto rounded-lg border border-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" role="region" aria-label="Selected campaign preview table" tabIndex={0}>
                   <table className="w-full text-left text-xs tabular-nums">
                     <caption className="sr-only">Campaigns matching the current selection</caption>
-                    <thead className="border-b border-gray-200 bg-gray-50 text-gray-500">
+                    <thead className="border-b border-gray-200 bg-gray-50/80 text-[11px] uppercase tracking-wider text-gray-500">
                       <tr>
                         {['Row', 'Campaign', 'Brand', 'Channel', 'Type', 'Sent date', 'Goal range'].map((title) => (
-                          <th key={title} scope="col" className={`whitespace-nowrap px-3 py-2.5 font-medium ${title === 'Row' ? 'text-right' : ''}`}>{title}</th>
+                          <th key={title} scope="col" className={`whitespace-nowrap px-3 py-2.5 font-semibold ${title === 'Row' ? 'text-right' : ''}`}>{title}</th>
                         ))}
                       </tr>
                     </thead>
@@ -945,10 +945,10 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                     <div className="mt-4 overflow-x-auto rounded-lg border border-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" role="region" aria-label="Attribution row results table" tabIndex={0}>
                       <table className="w-full text-left text-xs tabular-nums">
                         <caption className="sr-only">Latest recorded attribution row results</caption>
-                        <thead className="border-b border-gray-200 bg-gray-50 text-gray-500">
+                        <thead className="border-b border-gray-200 bg-gray-50/80 text-[11px] uppercase tracking-wider text-gray-500">
                           <tr>
                             {['Row', 'Campaign', 'Brand / channel', 'Goal range', 'Status', 'Users (Tot / On / Off)', 'Revenue (Tot / On / Off)', 'Message'].map((title) => (
-                              <th key={title} scope="col" className={`whitespace-nowrap px-3 py-2.5 font-medium ${['Row', 'Users (Tot / On / Off)', 'Revenue (Tot / On / Off)'].includes(title) ? 'text-right' : ''}`}>{title}</th>
+                              <th key={title} scope="col" className={`whitespace-nowrap px-3 py-2.5 font-semibold ${['Row', 'Users (Tot / On / Off)', 'Revenue (Tot / On / Off)'].includes(title) ? 'text-right' : ''}`}>{title}</th>
                             ))}
                           </tr>
                         </thead>
@@ -992,10 +992,10 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
             <div className="mt-4 overflow-x-auto rounded-lg border border-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" role="region" aria-label="Attribution run history table" tabIndex={0}>
               <table className="w-full text-left text-xs tabular-nums">
                 <caption className="sr-only">Latest attribution jobs held in worker memory</caption>
-                <thead className="border-b border-gray-200 bg-gray-50 text-gray-500">
+                <thead className="border-b border-gray-200 bg-gray-50/80 text-[11px] uppercase tracking-wider text-gray-500">
                   <tr>
                     {['Created', 'Source / job', 'Status', 'Processed', 'Success / failed / skipped', 'Results'].map((title) => (
-                      <th key={title} scope="col" className={`whitespace-nowrap px-3 py-2.5 font-medium ${['Processed', 'Success / failed / skipped'].includes(title) ? 'text-right' : ''}`}>{title}</th>
+                      <th key={title} scope="col" className={`whitespace-nowrap px-3 py-2.5 font-semibold ${['Processed', 'Success / failed / skipped'].includes(title) ? 'text-right' : ''}`}>{title}</th>
                     ))}
                   </tr>
                 </thead>

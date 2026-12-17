@@ -20,11 +20,12 @@
     font-variant-numeric: tabular-nums;
   }
   h1, h2, h3 {
+    font-family: var(--font-heading), var(--font-sans), sans-serif;
     text-wrap: balance;
-    letter-spacing: 0;
+    letter-spacing: -0.015em;
     line-height: 1.25;
+    font-weight: 600;
   }
-  h1, h2, h3 { font-weight: 500; }
   button, input, select, textarea { font: inherit; }
   button, a, summary {
     -webkit-tap-highlight-color: transparent;
@@ -62,8 +63,8 @@
   }
   .workspace-page { animation: workspace-fade 220ms var(--workspace-ease); }
   .workspace-panel { @apply rounded-xl border border-gray-200 bg-white; }
-  .workspace-heading { @apply text-[28px] font-medium text-gray-900 sm:text-[32px]; }
-  .workspace-description { @apply mt-2 max-w-3xl text-sm leading-relaxed text-gray-600; }
+  .workspace-heading { @apply font-heading text-2xl font-semibold tracking-[-0.02em] text-gray-900 sm:text-[26px]; }
+  .workspace-description { @apply mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-gray-600; }
   .workspace-input, .workspace-select {
     @apply w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500;
   }
@@ -78,8 +79,7 @@
   .workspace-empty { @apply rounded-xl border border-dashed border-gray-300 bg-white px-5 py-10 text-center text-sm leading-relaxed text-gray-600; }
   .workspace-guide { @apply rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm leading-relaxed text-gray-600; }
   .workspace-eyebrow {
-    @apply text-xs font-medium text-gray-500;
-    letter-spacing: 0;
+    @apply text-[11px] font-semibold uppercase tracking-[0.06em] text-brand-700;
   }
   .workspace-number {
     font-variant-numeric: tabular-nums;
@@ -100,7 +100,7 @@
   }
   .workspace-nav-link[aria-current='page']::before {
     position: absolute;
-    inset: 0.75rem auto 0.75rem 0;
+    inset: 0.4rem auto 0.4rem 0;
     width: 3px;
     border-radius: 0 3px 3px 0;
     background: #dc8e53;

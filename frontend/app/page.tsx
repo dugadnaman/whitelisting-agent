@@ -622,12 +622,12 @@ export default function DashboardPage() {
 
   return (
     <div className="workspace-page space-y-6">
-      <header className="space-y-5 border-b border-gray-200 pb-6">
+      <header className="space-y-4 border-b border-gray-200 pb-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="workspace-eyebrow mb-2">Campaign operations</p>
+            <p className="workspace-eyebrow mb-1.5">Campaign operations</p>
             <h1 className="workspace-heading">Template approvals</h1>
-            <p className="mt-2 text-sm text-gray-600">{accountLabel} <span className="mx-1 text-gray-300">/</span> {channelLabel}</p>
+            <p className="mt-1.5 text-[13.5px] text-gray-600">{accountLabel} <span className="mx-1 text-gray-300">/</span> {channelLabel}</p>
           </div>
           {jiraWhitelisting && (
             <Link href="/briefs" className="workspace-button-primary">
@@ -823,8 +823,8 @@ export default function DashboardPage() {
 
       <section aria-labelledby="template-health-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="template-health-heading" className="text-base font-medium text-gray-900">Approval inventory</h2>
-          <p className="text-sm text-gray-500">
+          <h2 id="template-health-heading" className="text-base font-semibold text-gray-900">Approval inventory</h2>
+          <p className="text-[13px] text-gray-500">
             {statsError ? stats ? 'Last available counts · sync degraded' : 'Counts unavailable · sync degraded' : statsLoading ? 'Refreshing counts…' : stats ? `${total.toLocaleString()} templates in this account and channel` : 'Counts unavailable'}
           </p>
         </div>
@@ -837,19 +837,19 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => setStatusFilter(active ? '' : card.statusValue)}
                 aria-pressed={active}
-                className={`rounded-xl border bg-white p-4 text-left transition-colors ${
-                  active ? 'border-brand-400 bg-brand-50/40 ring-1 ring-brand-200' : 'border-gray-200 hover:border-gray-400'
+                className={`group rounded-xl border bg-white p-4 text-left transition-all ${
+                  active ? 'border-brand-400 bg-brand-50/40 ring-1 ring-brand-200' : 'border-gray-200 hover:border-gray-300 hover:shadow-xs'
                 }`}
                 title={card.statusValue ? `Filter table: ${card.label}` : 'Show all'}
               >
-                <span className="flex items-center gap-2 text-sm font-medium text-gray-600">
+                <span className="flex items-center gap-2 text-[13px] font-medium text-gray-600">
                   <span className={`h-2 w-2 shrink-0 rounded-full ${card.dot}`} />
                   {card.label}
                 </span>
-                <span className="workspace-number mt-3 block text-3xl font-medium text-gray-900">
-                  {statsLoading ? <span className="block h-9 w-14 rounded bg-gray-100" aria-label="Loading count" /> : stats ? card.value.toLocaleString() : '—'}
+                <span className="workspace-number mt-2.5 block text-[26px] sm:text-[28px] font-semibold tracking-tight text-gray-900">
+                  {statsLoading ? <span className="block h-8 w-14 rounded bg-gray-100" aria-label="Loading count" /> : stats ? card.value.toLocaleString() : '—'}
                 </span>
-                <span className={`mt-2 block text-xs ${active ? 'text-brand-700' : 'text-gray-500'}`}>
+                <span className={`mt-2 block text-xs font-medium ${active ? 'text-brand-700' : 'text-gray-500 group-hover:text-brand-700'}`}>
                   {active ? 'Filter applied' : card.statusValue ? 'View templates →' : 'View all templates →'}
                 </span>
               </button>
@@ -887,8 +887,8 @@ export default function DashboardPage() {
         {/* Left: Templates table */}
         <section aria-labelledby="inventory-heading" className="min-w-0 space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="inventory-heading" className="text-base font-medium text-gray-900">Template inventory</h2>
-            <span className="text-sm text-gray-500" aria-live="polite">
+            <h2 id="inventory-heading" className="text-base font-semibold text-gray-900">Template inventory</h2>
+            <span className="text-[13px] text-gray-500" aria-live="polite">
               {templatesLoading ? 'Refreshing inventory…' : templatesError ? `${visibleTemplates.length.toLocaleString()} retained · inventory unavailable` : `${visibleTemplates.length.toLocaleString()} shown${operatorFilter !== 'all' ? ` of ${templates.length.toLocaleString()} fetched` : ''}`}
             </span>
           </div>
@@ -1050,7 +1050,7 @@ export default function DashboardPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200 text-xs font-medium text-gray-600">
+                  <tr className="bg-gray-50/80 border-b border-gray-200 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
                     {(channel === 'whatsapp' || channel === 'rcs') && (
                       <th className="w-10 px-3 py-3 text-center">
                         <input
