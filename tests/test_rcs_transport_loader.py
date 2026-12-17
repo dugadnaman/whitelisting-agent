@@ -64,7 +64,8 @@ def provider(monkeypatch):
         def do_POST(self):
             body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
             self.calls.append((self.path, body, dict(self.headers)))
-            status, payload = self.routes[self.path]
+            route = self.routes[self.path]
+            status, payload = route(json.loads(body)) if callable(route) else route
             if self.path == "/upload":
                 message = BytesParser(policy=policy.default).parsebytes(
                     b"Content-Type: " + self.headers["Content-Type"].encode() + b"\r\n\r\n" + body
@@ -214,6 +215,83 @@ def test_unavailable_inventory_is_not_an_empty_inventory(provider, http, respons
 def test_valid_empty_inventory_is_empty(provider):
     assert rcs_client.fetch_rcs_templates(client="tcl_promo") == []
     assert len(provider.calls) == 1
+
+
+@pytest.fixture
+def apparel_bots(monkeypatch):
+    monkeypatch.setenv("APPAREL_RCS_AUTH_TOKEN", "apparel-test-token")
+    monkeypatch.setenv("APPAREL_RCS_BOT_ID", "apparel-one")
+    monkeypatch.setenv("APPAREL_RCS_BOT_IDS", "apparel-one,apparel-two")
+    monkeypatch.setenv("APPAREL_RCS_ESMEADDR", "72434700000001")
+    return ["apparel-one", "apparel-two"]
+
+
+def test_apparel_valid_empty_inventory_is_empty(provider, apparel_bots):
+    assert rcs_client.fetch_rcs_templates(client="apparel") == []
+    assert {json.loads(call[1])["senderId"] for call in provider.calls} == set(apparel_bots)
+
+
+def test_apparel_inventory_keeps_bot_annotations_and_per_bot_dedup(provider, apparel_bots):
+    row = {"templateId": "same-id", "status": "APPROVED", "viTemplate": {"name": "shared_offer"}}
+    provider.routes["/inventory"] = (200, {"templateInfo": [row, row]})
+    templates = rcs_client.fetch_rcs_templates(client="apparel")
+    assert [(row["templateId"], row["botId"]) for row in templates] == [
+        ("same-id", bot) for bot in apparel_bots
+    ]
+    provider.calls.clear()
+    assert rcs_client.fetch_rcs_templates(bot_id="apparel-two", client="apparel") == [row, row]
+    assert [json.loads(call[1])["senderId"] for call in provider.calls] == ["apparel-two"]
+    provider.calls.clear()
+    with pytest.raises(rcs_client.RcsInventoryUnavailable):
+        rcs_client.fetch_rcs_templates(bot_id="another-account-bot", client="apparel")
+    assert provider.calls == []
+
+
+@pytest.mark.parametrize("failure", [
+    (401, {}), (500, {}), (200, b"bad json"), (200, {}),
+    (200, {"success": False, "templateInfo": []}), (200, {"templateInfo": [None]}),
+])
+def test_apparel_partial_inventory_is_unavailable_until_every_bot_recovers(
+    provider, apparel_bots, provision_user, failure,
+):
+    import api
+    from fastapi.testclient import TestClient
+
+    _, headers = provision_user(tenant="apparel")
+    client = TestClient(api.app, headers=headers)
+    second_response = (200, {"templateInfo": [{
+        "templateId": "second-ref", "status": "APPROVED", "viTemplate": {"name": "second_offer"},
+    }]})
+
+    def inventory(body):
+        assert body["esmeaddr"] == "72434700000001"
+        if body["senderId"] == "apparel-two":
+            return second_response
+        assert body["senderId"] == "apparel-one"
+        return 200, {"templateInfo": [{
+            "templateId": "first-ref", "status": "APPROVED", "viTemplate": {"name": "first_offer"},
+        }]}
+
+    provider.routes["/inventory"] = inventory
+
+    def assert_inventory_count(expected):
+        # Apparel uses RCS for both default and explicit WhatsApp-channel requests.
+        for channel in ("", "&channel=whatsapp"):
+            stats = client.get(f"/api/stats?account=apparel{channel}")
+            templates = client.get(f"/api/templates?account=apparel{channel}")
+            assert stats.status_code == templates.status_code == 200
+            assert stats.json()["total"] == stats.json()["approved"] == expected
+            assert stats.json()["total"] == len(templates.json())
+            assert {row["bot_id"] for row in templates.json()} <= set(apparel_bots)
+
+    assert_inventory_count(2)
+    second_response = failure
+    for endpoint in ("stats", "templates"):
+        for channel in ("rcs", "whatsapp"):
+            assert client.get(f"/api/{endpoint}?account=apparel&channel={channel}").status_code == 503
+    second_response = (200, {"templateInfo": []})
+    assert_inventory_count(1)
+    assert {call[2]["Authorization"] for call in provider.calls} == {"Bearer apparel-test-token"}
 
 
 @pytest.mark.parametrize("override", [

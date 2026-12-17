@@ -588,37 +588,34 @@ def fetch_rcs_templates(
         headers = get_rcs_auth_headers(c, auth_token=auth_token)
         esme = get_rcs_esmeaddr(c)
 
+        def _fetch_one_bot(sid: str) -> list[dict]:
+            resp = requests.post(
+                KARIX_RCS_FETCH_TEMPLATES_URL,
+                headers=headers,
+                json={"esmeaddr": esme, "senderId": sid},
+                timeout=REQUEST_TIMEOUT,
+                allow_redirects=False,
+            )
+            if not 200 <= resp.status_code < 300:
+                raise RcsInventoryUnavailable(f"RCS inventory HTTP {resp.status_code}")
+            data = resp.json()
+            templates = data.get("templateInfo") if isinstance(data, dict) and not _provider_failed(data) else None
+            if not isinstance(templates, list) or not all(isinstance(template, dict) for template in templates):
+                raise RcsInventoryUnavailable("Invalid RCS template inventory response")
+            return templates
+
         if c == "apparel" and not bot_id and len(configured_bots) > 1:
             from concurrent.futures import ThreadPoolExecutor
-
-            def _fetch_one_bot(sid: str) -> list[dict]:
-                try:
-                    resp = requests.post(
-                        KARIX_RCS_FETCH_TEMPLATES_URL,
-                        headers=headers,
-                        json={"esmeaddr": esme, "senderId": sid},
-                        timeout=REQUEST_TIMEOUT,
-                        allow_redirects=False,
-                    )
-                    if 200 <= resp.status_code < 300:
-                        data = resp.json()
-                        t_list = data.get("templateInfo") if isinstance(data, dict) and not _provider_failed(data) else []
-                        if isinstance(t_list, list):
-                            for t in t_list:
-                                if isinstance(t, dict) and not t.get("botId"):
-                                    t["botId"] = sid
-                            return t_list
-                except Exception as ex:
-                    logger.warning("Error fetching templates for bot %s on %s: %s", sid, c, ex)
-                return []
 
             with ThreadPoolExecutor(max_workers=min(len(configured_bots), 10)) as pool:
                 bot_results = list(pool.map(_fetch_one_bot, configured_bots))
 
             all_templates = []
             seen_keys = set()
-            for items in bot_results:
+            for sid, items in zip(configured_bots, bot_results, strict=True):
                 for item in items:
+                    if not item.get("botId"):
+                        item["botId"] = sid
                     key = (item.get("templateId"), item.get("botId"))
                     if key not in seen_keys:
                         seen_keys.add(key)
@@ -626,19 +623,6 @@ def fetch_rcs_templates(
             return all_templates
 
         target_bot = bot_id or (configured_bots[0] if configured_bots else get_rcs_bot_id(c))
-        resp = requests.post(
-            KARIX_RCS_FETCH_TEMPLATES_URL,
-            headers=headers,
-            json={"esmeaddr": esme, "senderId": target_bot},
-            timeout=REQUEST_TIMEOUT,
-            allow_redirects=False,
-        )
-        if not 200 <= resp.status_code < 300:
-            raise RcsInventoryUnavailable(f"RCS inventory HTTP {resp.status_code}")
-        data = resp.json()
-        templates = data.get("templateInfo") if isinstance(data, dict) and not _provider_failed(data) else None
-        if not isinstance(templates, list) or not all(isinstance(template, dict) for template in templates):
-            raise RcsInventoryUnavailable("Invalid RCS template inventory response")
-        return templates
+        return _fetch_one_bot(target_bot)
     except (OSError, ValueError, TypeError, requests.RequestException) as exc:
         raise RcsInventoryUnavailable(f"RCS inventory unavailable for {client}: {type(exc).__name__}") from exc

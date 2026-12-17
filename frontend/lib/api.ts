@@ -1600,7 +1600,11 @@ export async function syncRcsTemplateToMoEngage(params: {
     body: JSON.stringify(params),
   }, 0);
   if (!res.ok) throw new Error(await getErrorMessage(res));
-  return res.json();
+  const result = await res.json();
+  if (result?.ok !== true || typeof result.moengage_id !== "string" || !result.moengage_id.trim()) {
+    throw new Error("MoEngage did not confirm template registration. Check the destination before retrying.");
+  }
+  return result;
 }
 
 

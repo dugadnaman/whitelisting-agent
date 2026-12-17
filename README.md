@@ -81,6 +81,12 @@ and Apparel credentials, workspaces, and data remain separate.
 - **Uncertainty stays visible.** Ambiguous languages require a choice; unavailable
   inventory is not treated as an empty catalog. Unknown submission outcomes must
   be reconciled rather than blindly retried.
+- **Bulk RCS selections survive search and filtering.** Select all toggles only
+  visible rows. Sync attempts the entire selected batch for the chosen workspace;
+  unsuccessful registrations stay selected and are reported individually.
+- **RCS counts follow the retained inventory.** Stored approval updates are merged
+  into the last complete inventory without replacing it with a smaller local log.
+  Outages retain known counts or show unavailable, rather than a false zero.
 - **Provider sessions can expire.** A human may need to sign in again and refresh
   the supported connection. The application does not bypass login, OTP, or CAPTCHA.
 - **Karix connection settings use Auth Sync.** Manual WhatsApp/RCS session

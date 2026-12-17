@@ -787,7 +787,7 @@ def get_stats(
 ):
     require_tenant_access(account, current_user)
     acc = account.lower()
-    chan = channel.lower()
+    chan = channel.lower() if not live else ("rcs" if acc == "apparel" else channel.lower())
     if not live:
         acc, chan = _explicit_submission_destination(account, channel, current_user)
     try:
@@ -900,10 +900,11 @@ def get_stats(
         }
     except Exception as exc:
         logger.exception("Error in get_stats for %s (%s): %s", acc, chan, exc)
-        if not live:
+        if not live or chan == "rcs":
             if isinstance(exc, HTTPException):
                 raise
-            raise HTTPException(status_code=503, detail="Stored template counts are temporarily unavailable.") from exc
+            detail = "Stored template counts are temporarily unavailable." if not live else "Template history is temporarily unavailable."
+            raise HTTPException(status_code=503, detail=detail) from exc
         return {
             "total": 0,
             "submitted": 0,

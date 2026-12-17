@@ -21,6 +21,38 @@ import { normalizeRcsSyncCtas } from '@/lib/cta';
 import { templateOutcome } from '@/lib/template-status';
 import { useWhitelistingConnection } from '@/components/connection-workflow';
 
+function templateSelectionKey(template: Template): string {
+  return JSON.stringify([
+    template.bot_id || template.sender_ids?.[0] || '',
+    template.provider_ref_id || template.template_id || template.source_ref || template.template_name,
+  ]);
+}
+
+function mergeStoredTemplates(previous: Template[], updates: Template[]): Template[] {
+  const remaining = new Map(updates.map(template => [templateSelectionKey(template), template]));
+  const merged = previous.map(template => {
+    const key = templateSelectionKey(template);
+    const update = remaining.get(key);
+    if (!update) return template;
+    remaining.delete(key);
+    return { ...template, ...update, live: template.live, exists_on_waba: template.exists_on_waba };
+  });
+  return [...merged, ...remaining.values()];
+}
+
+function rcsInventoryCounts(templates: Template[]) {
+  const counts = { total: templates.length, submitted: 0, failed: 0, duplicate: 0, pending: 0, approved: 0, rejected: 0 };
+  for (const template of templates) {
+    if (template.status === 'submitted') counts.submitted++;
+    if (template.status === 'failed' || template.status === 'blocked_aspect_ratio') counts.failed++;
+    if (template.status === 'duplicate') counts.duplicate++;
+    if (template.approval_status === 'pending') counts.pending++;
+    if (template.approval_status === 'approved') counts.approved++;
+    if (template.approval_status === 'rejected') counts.rejected++;
+  }
+  return counts;
+}
+
 function StatusBadge({ template }: { template: Parameters<typeof templateOutcome>[0] }) {
   const outcome = templateOutcome(template);
   const colors = {
@@ -125,7 +157,8 @@ export default function DashboardPage() {
   }
   useEffect(() => () => { requestVersionRef.current += 1; }, []);
   const [lastInventoryRead, setLastInventoryRead] = useState<string | null>(null);
-  const [selectedTemplates, setSelectedTemplates] = useState<Set<string>>(new Set());
+  const [selectedTemplates, setSelectedTemplates] = useState<Map<string, Template>>(new Map());
+  const rcsInventoryRef = useRef<Template[] | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteFeedback, setDeleteFeedback] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [showFileDeleteModal, setShowFileDeleteModal] = useState(false);
@@ -189,10 +222,11 @@ export default function DashboardPage() {
     syncBusyRef.current = true;
     const generation = syncGenerationRef.current;
     const tName = t.template_name;
+    const key = templateSelectionKey(t);
     const isCarousel = (t.template_type || '').toLowerCase().includes('carousel') || Boolean(t.carousel_cards?.length);
     const syncTemplate = normalizeRcsSyncCtas(t, account);
     try {
-      setSyncingSingleRcs((prev) => ({ ...prev, [tName]: true }));
+      setSyncingSingleRcs((prev) => ({ ...prev, [key]: true }));
       const res = await syncRcsTemplateToMoEngage({
         account,
         workspace_id: account === 'apparel' ? syncWorkspaceId : undefined,
@@ -210,7 +244,12 @@ export default function DashboardPage() {
         height: t.height,
       });
       if (generation !== syncGenerationRef.current) return;
-      setSyncedSingleRcs((prev) => ({ ...prev, [tName]: res.moengage_id }));
+      setSyncedSingleRcs((prev) => ({ ...prev, [key]: res.moengage_id }));
+      setSelectedTemplates(previous => {
+        const next = new Map(previous);
+        next.delete(key);
+        return next;
+      });
       setSyncRcsFeedback({
         message: `Template '${tName}' created in ${syncDestinationLabel} (workspace: ${res.workspace_id}, MoEngage ID: ${res.moengage_id}).`,
         type: 'success',
@@ -223,7 +262,7 @@ export default function DashboardPage() {
       });
     } finally {
       syncBusyRef.current = false;
-      setSyncingSingleRcs((prev) => ({ ...prev, [tName]: false }));
+      setSyncingSingleRcs((prev) => ({ ...prev, [key]: false }));
     }
   };
 
@@ -245,7 +284,7 @@ export default function DashboardPage() {
       }
       setSyncRcsFeedback({
         message: `Synced ${res.created_count} RCS template(s) to ${syncDestinationLabel} (workspace: ${res.workspace_id}) · ${res.skipped_count} skipped (already present/not approved)${res.error_count ? ` · ${res.error_count} failed` : ''}.`,
-        type: 'success',
+        type: res.error_count ? 'error' : 'success',
       });
     } catch (err) {
       if (generation !== syncGenerationRef.current) return;
@@ -260,8 +299,8 @@ export default function DashboardPage() {
   };
   const handleSyncSelectedRcsToMoEngage = async () => {
     if (selectedTemplates.size === 0 || !syncDestinationReady || syncBusyRef.current) return;
-    const targets = visibleTemplates.filter((t) => selectedTemplates.has(t.template_name));
-    const mismatched = syncBotId ? targets.filter((t) => !t.sender_ids?.includes(syncBotId)) : [];
+    const targets = Array.from(selectedTemplates.values());
+    const mismatched = syncBotId ? targets.filter((t) => t.bot_id ? t.bot_id !== syncBotId : !t.sender_ids?.includes(syncBotId)) : [];
     if (mismatched.length > 0) {
       setSyncRcsFeedback({
         message: `No templates synced to ${syncDestinationLabel}: ${mismatched.length} selected template(s) do not belong to Karix Bot ID ${syncBotId} (${mismatched.map((t) => t.template_name).join(', ')}). Deselect them or choose a matching destination.`,
@@ -274,8 +313,7 @@ export default function DashboardPage() {
     try {
       setSyncingRcs(true);
       setSyncRcsFeedback(null);
-      let successCount = 0;
-      let failCount = 0;
+      const completed = new Set<string>();
       const errors: string[] = [];
 
       for (const t of targets) {
@@ -283,7 +321,7 @@ export default function DashboardPage() {
         try {
           const isCarousel = (t.template_type || '').toLowerCase().includes('carousel') || Boolean(t.carousel_cards?.length);
           const syncTemplate = normalizeRcsSyncCtas(t, account);
-          await syncRcsTemplateToMoEngage({
+          const result = await syncRcsTemplateToMoEngage({
             account,
             workspace_id: account === 'apparel' ? syncWorkspaceId : undefined,
             template_name: t.template_name,
@@ -300,22 +338,26 @@ export default function DashboardPage() {
             height: t.height,
           });
           if (generation !== syncGenerationRef.current) return;
-          setSyncedSingleRcs((prev) => ({ ...prev, [t.template_name]: 'synced' }));
-          successCount++;
+          const key = templateSelectionKey(t);
+          completed.add(key);
+          setSyncedSingleRcs((prev) => ({ ...prev, [key]: result.moengage_id }));
         } catch (itemErr) {
-          failCount++;
+          if (generation !== syncGenerationRef.current) return;
           const msg = itemErr instanceof Error ? itemErr.message : String(itemErr);
-          if (!errors.includes(msg)) errors.push(msg);
+          errors.push(`${t.template_name}: ${msg}`);
         }
       }
 
       if (generation !== syncGenerationRef.current) return;
-      const errDetail = errors.length > 0 ? ` (${errors.join('; ')})` : '';
       setSyncRcsFeedback({
-        message: `Successfully synced ${successCount} selected RCS template(s) to ${syncDestinationLabel}${failCount > 0 ? ` (${failCount} failed${errDetail})` : ''}.`,
-        type: successCount > 0 ? 'success' : 'error',
+        message: `Synced ${completed.size} of ${targets.length} selected RCS template(s) to ${syncDestinationLabel}.${errors.length ? ` ${errors.length} failed and remain selected. ${errors.join('; ')}` : ''}`,
+        type: errors.length ? 'error' : 'success',
       });
-      setSelectedTemplates(new Set());
+      setSelectedTemplates(previous => {
+        const next = new Map(previous);
+        for (const key of completed) next.delete(key);
+        return next;
+      });
     } catch (err) {
       if (generation !== syncGenerationRef.current) return;
       setSyncRcsFeedback({
@@ -352,12 +394,13 @@ export default function DashboardPage() {
     setBotFilter('');
     setSearch('');
     setExpandedRow(null);
-    setSelectedTemplates(new Set());
+    setSelectedTemplates(new Map());
+    rcsInventoryRef.current = null;
     setDeleteFeedback(null);
   }, [account, channel]);
 
   const loadStats = useCallback(async (live = true) => {
-    if (!mounted) return;
+    if (!mounted || (!live && channel === 'rcs')) return;
     const requestVersion = requestVersionRef.current;
     if (statsFlightsRef.current.has(requestVersion)) return;
     statsFlightsRef.current.add(requestVersion);
@@ -366,7 +409,6 @@ export default function DashboardPage() {
       const data = await fetchStats(account, channel, { live });
       if (requestVersion !== requestVersionRef.current) return;
       if (data.error) {
-        setStats((previous) => previous || data);
         setStatsError(`${channel === 'sms' ? 'VILPOWER' : 'Karix'} inventory unavailable: ${formatError(data.error)}`);
       } else {
         setStats((previous) => (
@@ -400,22 +442,18 @@ export default function DashboardPage() {
       if (inventorySearch) params.search = inventorySearch;
       const data = await fetchTemplates({ account, channel, ...params, live });
       if (requestVersion !== requestVersionRef.current || query !== templatesQueryRef.current) return;
-      setTemplates((previous) => {
-        if (live) return data;
-        const remaining = new Set(data);
-        const merged = previous.map((row) => {
-          const update = data.find((item) =>
-            item.source_ref && item.source_ref === row.source_ref
-            || item.provider_ref_id && item.provider_ref_id === row.provider_ref_id
-            || item.template_id && item.template_id === row.template_id
-            || item.template_name === row.template_name
-              && [...(item.sender_ids || [])].sort().join(',') === [...(row.sender_ids || [])].sort().join(','));
-          if (!update) return row;
-          remaining.delete(update);
-          return { ...row, ...update, live: row.live, exists_on_waba: row.exists_on_waba };
-        });
-        return [...merged, ...remaining];
-      });
+      setTemplates(previous => live ? data : mergeStoredTemplates(previous, data));
+      if (channel === 'rcs') {
+        if (live && !inventorySearch) rcsInventoryRef.current = data;
+        else if (!live && rcsInventoryRef.current) {
+          rcsInventoryRef.current = mergeStoredTemplates(rcsInventoryRef.current, data);
+        }
+        if (rcsInventoryRef.current) {
+          const counts = rcsInventoryCounts(rcsInventoryRef.current);
+          setStats(previous => ({ ...previous, ...counts, error: null, source: 'inventory' }));
+          if (live) setStatsError(null);
+        }
+      }
       setLastInventoryRead(new Date().toISOString());
       setTemplatesError(null);
     } catch (err) {
@@ -490,22 +528,27 @@ export default function DashboardPage() {
       setPolling(false);
     }
   };
-  const handleToggleSelect = (name: string) => {
-    setSelectedTemplates(prev => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
+  const handleToggleSelect = (template: Template) => {
+    const key = templateSelectionKey(template);
+    setSelectedTemplates(previous => {
+      const next = new Map(previous);
+      if (next.has(key)) next.delete(key);
+      else next.set(key, template);
       return next;
     });
   };
 
   const handleSelectAll = () => {
-    const selectable = visibleTemplates.map(t => t.template_name).filter(Boolean);
-    if (selectedTemplates.size === selectable.length && selectable.length > 0) {
-      setSelectedTemplates(new Set());
-    } else {
-      setSelectedTemplates(new Set(selectable));
-    }
+    const allVisibleSelected = visibleTemplates.length > 0 && visibleTemplates.every(template => selectedTemplates.has(templateSelectionKey(template)));
+    setSelectedTemplates(previous => {
+      const next = new Map(previous);
+      for (const template of visibleTemplates) {
+        const key = templateSelectionKey(template);
+        if (allVisibleSelected) next.delete(key);
+        else next.set(key, template);
+      }
+      return next;
+    });
   };
 
   const handleDeleteSelected = async () => {
@@ -519,10 +562,11 @@ export default function DashboardPage() {
     try {
       setDeleting(true);
       setDeleteFeedback(null);
-      const res = await deleteTemplates(Array.from(selectedTemplates), account, channel, user, false);
+      const names = Array.from(new Set(Array.from(selectedTemplates.values(), template => template.template_name)));
+      const res = await deleteTemplates(names, account, channel, user, false);
       const deletedCount = res.deleted.length;
       const failedCount = res.failed.length;
-      setSelectedTemplates(new Set());
+      setSelectedTemplates(new Map());
       setDeleteFeedback({
         type: failedCount > 0 ? 'error' : 'success',
         message: `Deleted ${deletedCount} template${deletedCount === 1 ? '' : 's'}${failedCount > 0 ? ` (${failedCount} failed)` : ''}.`,
@@ -649,7 +693,6 @@ export default function DashboardPage() {
     setStatusFilter('');
     setOperatorFilter('all');
     setBotFilter('');
-    setSelectedTemplates(new Set());
     setExpandedRow(null);
   };
 
@@ -749,7 +792,6 @@ export default function DashboardPage() {
                 onClick={() => {
                   if (syncBusyRef.current) return;
                   setBotFilter('');
-                  setSelectedTemplates(new Set());
                   setExpandedRow(null);
                 }}
                 className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-60 ${
@@ -814,7 +856,7 @@ export default function DashboardPage() {
                       if (syncBusyRef.current) return;
                       setSyncWorkspaceId(workspace.id);
                       setBotFilter(workspace.bot_id || '');
-                      setSelectedTemplates(new Set());
+                      setSelectedTemplates(new Map());
                       setExpandedRow(null);
                       setSyncedSingleRcs({});
                       setSyncRcsFeedback(null);
@@ -861,7 +903,6 @@ export default function DashboardPage() {
                 onChange={(event) => {
                   if (syncBusyRef.current) return;
                   setBotFilter(event.target.value);
-                  setSelectedTemplates(new Set());
                   setExpandedRow(null);
                 }}
                 disabled={templatesLoading || syncBusy}
@@ -984,7 +1025,7 @@ export default function DashboardPage() {
                     <span className={`text-xs transition-colors ${active ? 'text-brand-700' : 'text-gray-300 group-hover:text-gray-500'}`} aria-hidden="true">›</span>
                   </span>
                   <span className="workspace-number mt-2 block text-[26px] sm:text-[28px] font-semibold tracking-tight text-gray-900">
-                    {statsLoading ? <span className="block h-8 w-14 rounded bg-gray-100" aria-label="Loading count" /> : stats ? card.value.toLocaleString() : '—'}
+                    {!stats && statsLoading ? <span className="block h-8 w-14 rounded bg-gray-100" aria-label="Loading count" /> : stats ? card.value.toLocaleString() : '—'}
                   </span>
                 </button>
               );
@@ -1041,7 +1082,6 @@ export default function DashboardPage() {
                         aria-selected={active}
                         onClick={() => {
                           setStatusFilter(tab.statusValue);
-                          setSelectedTemplates(new Set());
                         }}
                         className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                           active
@@ -1127,7 +1167,7 @@ export default function DashboardPage() {
             {hasFilters && (
               <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
                 <span className="text-xs text-gray-500">Active filters</span>
-                {botFilter && <button type="button" onClick={() => { setBotFilter(''); setSelectedTemplates(new Set()); }} className="workspace-filter-chip inline-flex max-w-full items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-2 py-1 text-sm text-gray-700" aria-label={`Remove bot filter: ${botFilter}`}><span className="truncate font-mono text-xs">Bot: {botFilter}</span><span aria-hidden="true">×</span></button>}
+                {botFilter && <button type="button" onClick={() => { setBotFilter(''); }} className="workspace-filter-chip inline-flex max-w-full items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-2 py-1 text-sm text-gray-700" aria-label={`Remove bot filter: ${botFilter}`}><span className="truncate font-mono text-xs">Bot: {botFilter}</span><span aria-hidden="true">×</span></button>}
                 {search && <button type="button" onClick={() => setSearch('')} className="workspace-filter-chip inline-flex max-w-full items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-2 py-1 text-sm text-gray-700" aria-label={`Remove search filter: ${search}`}><span className="truncate">Search: {search}</span><span aria-hidden="true">×</span></button>}
                 {statusFilter && <button type="button" onClick={() => setStatusFilter('')} className="workspace-filter-chip rounded-md border border-gray-200 bg-gray-50 px-2 py-1 text-sm text-gray-700" aria-label={`Remove status filter: ${statusFilter}`}>Status: {statusFilter} <span aria-hidden="true">×</span></button>}
                 {operatorFilter !== 'all' && <button type="button" onClick={() => setOperatorFilter('all')} className="workspace-filter-chip inline-flex max-w-full items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-2 py-1 text-sm text-gray-700" aria-label={`Remove operator filter: ${operatorFilter}`}><span className="truncate">Submitted by: {operatorFilter}</span><span aria-hidden="true">×</span></button>}
@@ -1153,12 +1193,12 @@ export default function DashboardPage() {
           {(channel === 'whatsapp' || channel === 'rcs') && (
             <div className="workspace-panel flex flex-wrap items-center justify-between gap-3 p-3">
               <div className="flex items-center gap-2 text-sm text-gray-600">
-                <span className="font-medium tabular-nums text-gray-900">{selectedTemplates.size}</span>
-                <span>of {visibleTemplates.length} selected</span>
+                <span><strong className="font-medium tabular-nums text-gray-900">{selectedTemplates.size}</strong> selected · {visibleTemplates.length} visible</span>
                 {selectedTemplates.size > 0 && (
                   <button
                     type="button"
-                    onClick={() => setSelectedTemplates(new Set())}
+                    onClick={() => setSelectedTemplates(new Map())}
+                    disabled={syncBusy || deleting}
                     className="text-brand-600 hover:text-brand-800 font-medium ml-1 cursor-pointer"
                   >
                     Clear
@@ -1244,8 +1284,9 @@ export default function DashboardPage() {
                       <th className="w-10 px-3 py-3 text-center">
                         <input
                           type="checkbox"
-                          checked={selectedTemplates.size === visibleTemplates.length && visibleTemplates.length > 0}
+                          checked={visibleTemplates.length > 0 && visibleTemplates.every(template => selectedTemplates.has(templateSelectionKey(template)))}
                           onChange={handleSelectAll}
+                          disabled={syncBusy || deleting || templatesLoading}
                           className="rounded border-gray-300 text-brand-600 focus:ring-brand-500 cursor-pointer"
                           title="Select all visible templates"
                           aria-label="Select all visible templates"
@@ -1326,7 +1367,7 @@ export default function DashboardPage() {
                     visibleTemplates.map((t, idx) => {
                       const key = channel === 'sms'
                         ? (t.template_id || t.provider_ref_id || t.task_id || `sms-row-${idx}`)
-                        : channel === 'rcs' ? `${t.bot_id || t.sender_ids?.[0] || ''}:${t.template_id || t.source_ref || t.template_name || idx}`
+                        : channel === 'rcs' ? templateSelectionKey(t)
                         : (t.source_ref || t.template_name || `row-${idx}`);
                       const isExpanded = expandedRow === key;
                       const rejectionReason = t.approval_reason && String(t.approval_reason) !== 'NONE' ? String(t.approval_reason) : null;
@@ -1353,8 +1394,9 @@ export default function DashboardPage() {
                               <td className="w-10 px-3 py-3 text-center" onClick={(e) => e.stopPropagation()}>
                                 <input
                                   type="checkbox"
-                                  checked={selectedTemplates.has(t.template_name)}
-                                  onChange={() => handleToggleSelect(t.template_name)}
+                                  checked={selectedTemplates.has(templateSelectionKey(t))}
+                                  onChange={() => handleToggleSelect(t)}
+                                  disabled={syncBusy || deleting}
                                   className="rounded border-gray-300 text-brand-600 focus:ring-brand-500 cursor-pointer"
                                   title={`Select ${t.template_name}`}
                                   aria-label={`Select ${t.template_name}`}
@@ -1435,15 +1477,15 @@ export default function DashboardPage() {
                                     onClick={() => handleSyncSingleRcsToMoEngage(t)}
                                     disabled={syncBusy || !syncDestinationReady}
                                     className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors inline-flex items-center gap-1 max-w-[150px] truncate cursor-pointer disabled:opacity-50 ${
-                                      syncedSingleRcs[t.template_name]
+                                      syncedSingleRcs[templateSelectionKey(t)]
                                         ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
                                         : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
                                     }`}
                                     title={account === 'apparel' && !selectedWorkspace ? 'Select a destination MoEngage workspace above first' : `Sync this template to ${syncDestinationLabel}`}
                                   >
-                                    {syncingSingleRcs[t.template_name]
+                                    {syncingSingleRcs[templateSelectionKey(t)]
                                       ? 'Syncing…'
-                                      : syncedSingleRcs[t.template_name]
+                                      : syncedSingleRcs[templateSelectionKey(t)]
                                       ? 'Synced'
                                       : account === 'apparel' && !selectedWorkspace
                                       ? 'Sync'
@@ -1525,12 +1567,12 @@ export default function DashboardPage() {
                                         }}
                                         disabled={syncBusy || !syncDestinationReady}
                                         className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto ${
-                                          syncedSingleRcs[t.template_name]
+                                          syncedSingleRcs[templateSelectionKey(t)]
                                             ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
                                             : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
                                         }`}
                                       >
-                                        {syncingSingleRcs[t.template_name] ? (
+                                        {syncingSingleRcs[templateSelectionKey(t)] ? (
                                           <>
                                             <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
                                               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -1538,7 +1580,7 @@ export default function DashboardPage() {
                                             </svg>
                                             <span>Syncing to {syncDestinationLabel}...</span>
                                           </>
-                                        ) : syncedSingleRcs[t.template_name] ? (
+                                        ) : syncedSingleRcs[templateSelectionKey(t)] ? (
                                           <span>In {syncDestinationLabel}</span>
                                         ) : (
                                           <>
