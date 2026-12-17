@@ -155,6 +155,7 @@ export type Stats = {
   rejected: number;
   duplicate: number;
   error?: string | null;
+  source?: string;
   karix_health?: KarixHealth;
   sla_insights?: SlaInsights;
 };
