@@ -48,16 +48,16 @@ export default function DestinationSwitcher({ collapsed = false }: { collapsed?:
         aria-label={`Change workspace destination (current: ${label})`}
         className={
           collapsed
-            ? 'w-full md:w-10 md:h-10 flex items-center justify-between md:justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 md:p-0 text-left hover:border-gray-300 hover:bg-gray-50 transition-colors'
-            : 'w-full flex items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-left hover:border-gray-300 hover:bg-gray-50 transition-colors'
+            ? 'w-full md:w-10 md:h-10 flex items-center justify-between md:justify-center gap-2 rounded-lg border border-gray-700/80 bg-gray-800/80 px-3 py-2 md:p-0 text-left hover:border-gray-600 hover:bg-gray-800 transition-colors'
+            : 'w-full flex items-center justify-between gap-2 rounded-lg border border-gray-700/80 bg-gray-800/80 px-3 py-2 text-left hover:border-gray-600 hover:bg-gray-800 transition-colors'
         }
       >
         <div className={collapsed ? 'min-w-0 md:hidden' : 'min-w-0'}>
-          <p className="text-[11px] font-medium uppercase tracking-wider text-gray-500 truncate">{eyebrow}</p>
-          <p id="current-destination" aria-live="polite" className="text-xs font-semibold text-gray-900 truncate mt-0.5">{label}</p>
+          <p className="text-[11px] font-medium uppercase tracking-wider text-gray-400 truncate">{eyebrow}</p>
+          <p id="current-destination" aria-live="polite" className="text-xs font-semibold text-white truncate mt-0.5">{label}</p>
         </div>
         {collapsed && (
-          <span className="hidden md:inline-flex text-[11px] font-bold tracking-tight text-brand-700">{shortTag}</span>
+          <span className="hidden md:inline-flex text-[11px] font-bold tracking-tight text-brand-300">{shortTag}</span>
         )}
         <svg aria-hidden="true" className={collapsed ? 'h-4 w-4 shrink-0 text-gray-400 md:hidden' : 'h-4 w-4 shrink-0 text-gray-400'} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path strokeLinecap="round" strokeLinejoin="round" d="M7 8l3-3 3 3M7 12l3 3 3-3" />
