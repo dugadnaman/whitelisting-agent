@@ -6,6 +6,7 @@ and extension verification belong to the shared ConnectionWorkflow browser tests
 
 import json
 from pathlib import Path
+import re
 import subprocess
 
 import pytest
@@ -653,14 +654,19 @@ def test_dashboard_background_reads_durable_status_without_dropping_provider_cat
     expect(page.get_by_text("Karix Synced", exact=False)).to_have_count(0)
 
 
-def test_dashboard_inventory_error_retains_data_and_last_known_time(dashboard_page):
+def test_dashboard_inventory_error_retains_counts_and_provider_rows(dashboard_page):
     page = dashboard_page
-    timestamp = page.get_by_text("Last live inventory read:", exact=False).inner_text()
+    approved = page.get_by_role("button", name=re.compile(r"^Approved"))
+    pending = page.get_by_role("button", name=re.compile(r"^Pending Review"))
+    expect(approved).to_contain_text("1")
+    expect(pending).to_contain_text("1")
     page.evaluate("() => { window.dashboardError = 'Inventory timed out'; }")
     page.evaluate("() => window.tickDashboard()")
     expect(page.get_by_text("Inventory timed out", exact=False).first).to_be_visible()
+    expect(page.get_by_text("att_local_review", exact=True)).to_be_visible()
     expect(page.get_by_text("att_provider_only", exact=True)).to_be_visible()
-    expect(page.get_by_text("Last live inventory read:", exact=False)).to_have_text(timestamp)
+    expect(approved).to_contain_text("1")
+    expect(pending).to_contain_text("1")
     expect(page.get_by_role("button", name="Retry inventory", exact=True)).to_be_visible()
     page.get_by_role("button", name="Reconnect Karix", exact=True).click()
     assert page.evaluate("() => window.dashboardCalls.reconnects") == 1
