@@ -679,12 +679,11 @@ export default function DashboardPage() {
 
   return (
     <div className={`workspace-page ${account === 'apparel' ? 'space-y-4' : 'space-y-6'}`}>
-      <header className={`${account === 'apparel' ? 'space-y-2.5 pb-3.5' : 'space-y-4 pb-5'} border-b border-gray-200`}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="workspace-eyebrow mb-1.5">Campaign operations</p>
+      <header className={`${account === 'apparel' ? 'space-y-2.5 pb-3.5' : 'space-y-3.5 pb-4'} border-b border-gray-200`}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="workspace-heading">Template approvals</h1>
-            <p className="mt-1.5 text-[13.5px] text-gray-600">{accountLabel} <span className="mx-1 text-gray-300">/</span> {channelLabel}</p>
+            <span className="text-[13px] text-gray-500">{accountLabel} · {channelLabel}</span>
           </div>
           {jiraWhitelisting && (
             <Link href="/briefs" className="workspace-button-primary">
@@ -692,40 +691,32 @@ export default function DashboardPage() {
             </Link>
           )}
         </div>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {stats?.error || statsError || templatesError ? (
               <span className="inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-xs font-medium text-red-700" title={formatError(statsError || templatesError || stats?.error || '')}>
                 <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                {templatesError && !stats?.error && !statsError ? 'Dashboard Degraded' : `${channel === 'sms' ? 'VILPOWER' : 'Karix'} Degraded`}
+                {templatesError && !stats?.error && !statsError ? 'Dashboard degraded' : `${channel === 'sms' ? 'VILPOWER' : 'Karix'} degraded`}
               </span>
             ) : stats ? (
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700"
+                title={[
+                  lastSynced ? `Live inventory: ${formatDate(lastSynced)}` : '',
+                  lastInventoryRead ? `Status read: ${formatDate(lastInventoryRead)}` : '',
+                  stats?.karix_health ? `Karix API: ${stats.karix_health.status.toUpperCase()} (${stats.karix_health.avg_latency_sec}s · ${stats.karix_health.optimal_workers}w)` : '',
+                ].filter(Boolean).join(' | ')}
+              >
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Stored approval updates{lastInventoryRead ? ` · ${relativeTime(lastInventoryRead)}` : ''}
+                Synced{lastSynced ? ` · ${relativeTime(lastSynced)}` : lastInventoryRead ? ` · ${relativeTime(lastInventoryRead)}` : ''}
               </span>
             ) : (
-              <span className="text-sm text-gray-500">Loading inventory…</span>
-            )}
-            {lastSynced && <span className="text-xs text-gray-500">Last live inventory read: {formatDate(lastSynced)}</span>}
-            {lastInventoryRead && <span className="text-xs text-gray-500">Last known status read: {formatDate(lastInventoryRead)}</span>}
-            {stats?.karix_health && (
-              <span
-                className={`rounded-md border px-2 py-1 text-xs font-medium ${
-                  stats.karix_health.status === 'optimal' ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : stats.karix_health.status === 'moderate' ? 'border-sky-200 bg-sky-50 text-sky-800'
-                    : stats.karix_health.status === 'degraded' ? 'border-amber-200 bg-amber-50 text-amber-800'
-                    : 'border-rose-200 bg-rose-50 text-rose-800'
-                }`}
-                title={`Average Latency: ${stats.karix_health.avg_latency_sec}s, Optimal Concurrency: ${stats.karix_health.optimal_workers} parallel workers, Pacing: ${stats.karix_health.pacing_delay_sec}s`}
-              >
-                Karix API: {stats.karix_health.status.toUpperCase()} ({stats.karix_health.avg_latency_sec}s · {stats.karix_health.optimal_workers}w)
-              </span>
+              <span className="text-xs text-gray-500">Loading…</span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {(channel === 'whatsapp' || (channel === 'sms' && account === 'tata')) && (
-              <button onClick={handlePoll} disabled={polling} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50">
+              <button onClick={handlePoll} disabled={polling} className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50">
                 {polling ? 'Polling…' : channel === 'sms' ? 'Refresh DLT Approvals' : 'Poll Pending'}
               </button>
             )}
@@ -733,16 +724,14 @@ export default function DashboardPage() {
               <button
                 onClick={handleSyncRcsToMoEngage}
                 disabled={syncBusy || !syncDestinationReady}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
-                title="Pull approved RCS templates from Karix and register them in MoEngage Settings"
+                className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
               >
                 {syncingRcs ? `Syncing to ${syncDestinationLabel}…` : `Sync to ${syncDestinationLabel}`}
               </button>
             )}
-            <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-gray-600">
+            <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-gray-600">
               <input type="checkbox" checked={autoRefresh} onChange={(e) => setAutoRefresh(e.target.checked)} className="rounded border-gray-300 text-brand-600 focus:ring-brand-500" />
               Auto-refresh
-              <span className="sr-only">Read stored approval updates without re-submitting or fetching the full provider inventory</span>
             </label>
           </div>
         </div>
@@ -752,10 +741,7 @@ export default function DashboardPage() {
       {account === 'apparel' && (
         <section aria-label="Sync to MoEngage" className="workspace-panel p-3.5 sm:p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <h2 className="text-[15px] font-semibold text-gray-900">Sync to MoEngage</h2>
-              <span className="text-xs text-gray-500">Pick a workspace to lock its Karix bot and filter the queue below.</span>
-            </div>
+            <h2 className="text-[15px] font-semibold text-gray-900">Sync to MoEngage</h2>
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
@@ -972,9 +958,9 @@ export default function DashboardPage() {
       {account !== 'apparel' && (
         <section aria-labelledby="template-health-heading" className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="template-health-heading" className="text-base font-semibold text-gray-900">Approval inventory</h2>
-            <p className="text-[13px] text-gray-500">
-              {statsError ? stats ? 'Last available counts · sync degraded' : 'Counts unavailable · sync degraded' : statsLoading ? 'Refreshing counts…' : stats ? `${total.toLocaleString()} templates in this account and channel` : 'Counts unavailable'}
+            <h2 id="template-health-heading" className="text-base font-semibold text-gray-900">Overview</h2>
+            <p className="text-xs text-gray-500 tabular-nums">
+              {statsError ? 'Sync degraded' : statsLoading ? 'Refreshing…' : stats ? `${total.toLocaleString()} total` : '—'}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -989,17 +975,16 @@ export default function DashboardPage() {
                   className={`group rounded-xl border bg-white p-4 text-left transition-all ${
                     active ? 'border-brand-400 bg-brand-50/40 ring-1 ring-brand-200' : 'border-gray-200 hover:border-gray-300 hover:shadow-xs'
                   }`}
-                  title={card.statusValue ? `Filter table: ${card.label}` : 'Show all'}
                 >
-                  <span className="flex items-center gap-2 text-[13px] font-medium text-gray-600">
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${card.dot}`} />
-                    {card.label}
+                  <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-gray-600">
+                    <span className="flex items-center gap-2">
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${card.dot}`} />
+                      {card.label}
+                    </span>
+                    <span className={`text-xs transition-colors ${active ? 'text-brand-700' : 'text-gray-300 group-hover:text-gray-500'}`} aria-hidden="true">›</span>
                   </span>
-                  <span className="workspace-number mt-2.5 block text-[26px] sm:text-[28px] font-semibold tracking-tight text-gray-900">
+                  <span className="workspace-number mt-2 block text-[26px] sm:text-[28px] font-semibold tracking-tight text-gray-900">
                     {statsLoading ? <span className="block h-8 w-14 rounded bg-gray-100" aria-label="Loading count" /> : stats ? card.value.toLocaleString() : '—'}
-                  </span>
-                  <span className={`mt-2 block text-xs font-medium ${active ? 'text-brand-700' : 'text-gray-500 group-hover:text-brand-700'}`}>
-                    {active ? 'Filter applied' : card.statusValue ? 'View templates →' : 'View all templates →'}
                   </span>
                 </button>
               );

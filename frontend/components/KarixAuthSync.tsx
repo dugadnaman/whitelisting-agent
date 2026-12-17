@@ -425,20 +425,29 @@ export default function KarixAuthSync({ account, integration, onSessionChanged }
         <span role="status" className={`rounded-md border px-2.5 py-1 text-xs font-medium ${validated ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : invalid ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-gray-200 bg-gray-50 text-gray-600'}`}>{statusLabel}</span>
       </div>
 
-      {browser && <div className="text-sm text-gray-600 space-y-1">
-        <p>{validated
-          ? `Saved session last verified${status?.last_validated_at ? ` ${new Date(status.last_validated_at * 1000).toLocaleString()}` : ''}.`
-          : invalid ? `Open ${portal}, sign in if needed, and reload this account’s template list to update the session.`
-            : `Connect this browser, then open this account’s ${integration === 'moengage' ? 'workspace' : 'template list'} in ${portal} to sync your login.`}</p>
-        <p className="text-xs text-gray-500">{installed === null ? 'Checking the browser extension…'
-          : !installed ? 'For automatic updates, install the extension and reload this page.'
-            : !browserStatus ? browserError ? 'The extension is installed, but its browser connection status could not be read. Retry the connection; downloading again is not required.' : 'Extension detected. Checking this account’s browser connection…'
-              : !browserStatus.paired ? 'This browser is not connected for automatic updates.'
-              : browserStatus.syncing ? 'Syncing and verifying your session…'
-                : browserStatus.pending ? 'A session is waiting to sync. Retry without reconnecting.'
-                  : !browserStatus.capture_active ? 'Auto-sync is set to another account. Enable it here to switch.'
-                    : 'Auto-sync is enabled for this account in this browser.'}</p>
-      </div>}
+      {browser && (
+        <p className="text-sm text-gray-600">
+          {validated
+            ? `Verified${status?.last_validated_at ? ` · ${new Date(status.last_validated_at * 1000).toLocaleString()}` : ''}`
+            : invalid
+              ? `Open ${portal} and reload to refresh your session.`
+              : installed === null
+                ? 'Checking browser extension…'
+                : !installed
+                  ? 'Install the browser extension to sync your login automatically.'
+                  : !browserStatus
+                    ? browserError ? 'Extension detected, connection check failed.' : 'Checking browser connection…'
+                    : !browserStatus.paired
+                      ? 'Connect this browser to sync sessions.'
+                      : browserStatus.syncing
+                        ? 'Syncing session…'
+                        : browserStatus.pending
+                          ? 'Session queued — click Retry sync.'
+                          : !browserStatus.capture_active
+                            ? 'Auto-sync is on another account. Enable it here.'
+                            : 'Auto-sync enabled for this account.'}
+        </p>
+      )}
       {target && !browser && <p className="text-sm text-gray-600">{target.message}{target.mode === 'setup_required' && ' Ask your administrator to complete the account settings below.'}</p>}
 
       {target?.mode !== 'unsupported' && <div>

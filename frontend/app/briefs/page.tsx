@@ -1779,12 +1779,8 @@ export default function JiraBriefsPage() {
   return (
     <>
       <div className="workspace-page space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <p className="workspace-eyebrow">Campaign operations</p>
-          <h1 className="workspace-heading">Jira briefs</h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-gray-500">From ticket to reviewed template. Keep the source in view and confirm only what you choose.</p>
-        </div>
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-4">
+        <h1 className="workspace-heading">Jira briefs</h1>
         <button type="button" onClick={() => loadIssues(searchQuery, briefStatusFilter)} disabled={loadingIssues}
           className="inline-flex shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50">
           {loadingIssues ? 'Refreshing…' : 'Refresh tickets'}

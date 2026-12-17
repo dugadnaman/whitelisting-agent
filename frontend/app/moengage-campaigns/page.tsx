@@ -957,14 +957,11 @@ function GeneralCampaignsPage() {
   return (
     <main className="workspace-page mx-auto min-w-0 max-w-6xl space-y-6 pb-12">
       {/* Top Header */}
-      <header className="space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 max-w-3xl">
-            <p className="workspace-eyebrow mb-2">{account === 'tata' ? 'Tata Capital' : 'Bajaj Finserv'} · MoEngage</p>
+      <header className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="workspace-heading">Campaign drafts</h1>
-            <p className="workspace-description mt-2">
-              Upload a campaign spreadsheet, review every row, and save verified drafts in <strong>{account.toUpperCase()}</strong>. Publishing remains a human action in MoEngage.
-            </p>
+            <span className="text-[13px] text-gray-500">{account === 'tata' ? 'Tata Capital' : 'Bajaj Finserv'} · MoEngage</span>
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-3">

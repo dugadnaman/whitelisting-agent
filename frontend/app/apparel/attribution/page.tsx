@@ -485,11 +485,10 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
   return (
     <div className="workspace-page mx-auto w-full min-w-0 max-w-6xl space-y-4">
       {/* Header + Compact Status Bar */}
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="workspace-eyebrow">Apparel · Reporting</div>
-          <h1 className="workspace-heading mt-1">Campaign attribution</h1>
-          <p className="workspace-description mt-1.5 max-w-2xl">Pull MoEngage campaign metrics and update the approved Apparel Google Sheet.</p>
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-4">
+        <div className="min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 className="workspace-heading">Campaign attribution</h1>
+          <span className="text-[13px] text-gray-500">Apparel · Reporting</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2" aria-label="Integration status">

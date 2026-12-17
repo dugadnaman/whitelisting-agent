@@ -83,27 +83,13 @@ function ClickCountWorkspacePicker({ account, accountLabel }: { account: string;
   const workspace = workspaces.find((item) => item.id === workspaceId);
   return (
     <div className="workspace-page mx-auto w-full min-w-0 max-w-7xl space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="workspace-eyebrow">Tata Capital · Audience analytics</p>
-          <h1 className="workspace-heading mt-1">Click counts</h1>
-          <p className="workspace-description mt-2 max-w-2xl">See how many unique users clicked across your channels. Select imported bases and count them in one run.</p>
-          <p className="mt-2 text-sm text-gray-600">Account: <strong className="font-medium">{accountLabel}</strong>. Uses this account&apos;s saved MoEngage session; manage its connection in <Link href="/settings" className="font-medium text-indigo-700 underline">Settings → MoEngage</Link>.</p>
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-4">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 className="workspace-heading">Click counts</h1>
+          <span className="text-[13px] text-gray-500">{accountLabel}</span>
         </div>
-        <span className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600">Reporting only · No campaigns sent</span>
+        <Link href="/settings" className="text-xs font-medium text-brand-700 hover:underline">MoEngage settings →</Link>
       </header>
-      <aside className="workspace-guide" aria-label="How clicks are counted">
-        <h2 className="text-sm font-medium text-gray-900">Choose a workspace, select bases, then set dates</h2>
-        <p className="mt-1 text-sm leading-6 text-gray-600">Only users in each selected base are counted, once per base. Results stay separate—overlapping bases are never summed.</p>
-        <details className="mt-3 text-sm text-gray-600">
-          <summary className="cursor-pointer font-medium text-gray-700">Included click channels</summary>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {['WhatsApp', 'Email', 'SMS', 'Android push', 'iOS push'].map((channel) => (
-              <span key={channel} className="rounded-md border border-gray-200 bg-white px-3 py-1 text-sm text-gray-700">{channel}</span>
-            ))}
-          </div>
-        </details>
-      </aside>
       <section className={panel} aria-label="Click count selection" aria-busy={loading || busy}>
         <div className="grid items-center gap-4 md:grid-cols-2">
           <div className="flex items-start gap-3">

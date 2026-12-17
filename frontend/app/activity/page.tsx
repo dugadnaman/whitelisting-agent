@@ -217,17 +217,10 @@ export default function ActivityLogsPage() {
   return (
     <div className="workspace-page min-w-0 tabular-nums space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-200">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="workspace-heading">Activity audit trail</h1>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-sm font-medium bg-gray-100 text-gray-800 border border-gray-200">
-              Team audit trail
-            </span>
-          </div>
-          <p className="workspace-description mt-2">
-            Real-time attribution log showing who submitted templates, ran status polls, and updated credentials.
-          </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-200">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="workspace-heading">Activity logs</h1>
+          <span className="text-[13px] text-gray-500">Team audit trail</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -262,7 +255,6 @@ export default function ActivityLogsPage() {
       </div>
 
       {/* KPI Stats Cards */}
-      <p className="workspace-eyebrow">Team overview · all recorded activity</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-gray-200/80 ">
           <div className="flex items-center justify-between">

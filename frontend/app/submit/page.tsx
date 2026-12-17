@@ -683,28 +683,17 @@ export default function SubmitPage() {
       {storageNotice && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{storageNotice}</p>}
       {checkingConnection && <p role="status" className="text-sm text-gray-600">Checking this destination’s provider connection…</p>}
       {/* Page Header */}
-      <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-6 border-b border-gray-200">
-        <div className="min-w-0">
-          <p className="workspace-eyebrow mb-2">Template library</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="workspace-heading">Upload templates</h1>
-            <span className="text-sm text-gray-600">
-              {accountLabel} &bull; {channelLabel}
+      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-gray-200">
+        <div className="min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 className="workspace-heading">Upload templates</h1>
+          <span className="text-[13px] text-gray-500">
+            {accountLabel} · {channelLabel}
+          </span>
+          {channel === 'rcs' && (
+            <span className="inline-flex items-center gap-1.5 text-xs text-gray-500">
+              <span>Bot: <strong className="font-medium text-gray-700">{activeRcs.botName}</strong></span>
+              <span className="font-mono">({activeRcs.botId || 'Not configured'})</span>
             </span>
-            {channel === 'rcs' && (
-              <span className="inline-flex max-w-full flex-wrap items-center gap-2 text-xs text-gray-600">
-                <span>Bot: <strong>{activeRcs.botName}</strong></span>
-                <span className="font-mono text-xs text-gray-700">({activeRcs.botId || 'Not configured'})</span>
-              </span>
-            )}
-          </div>
-          <p className="text-sm text-gray-500 mt-1">
-            Upload a spreadsheet of {channelLabel} templates to validate, preview, and submit for {accountLabel}.
-          </p>
-          {channel === 'whatsapp' && (
-            <p className="mt-2 text-sm leading-relaxed text-gray-600">
-              Flexible format: message/copy/content columns are detected automatically. Template name, category, language, header, and CTA columns are optional.
-            </p>
           )}
         </div>
 
@@ -725,12 +714,10 @@ export default function SubmitPage() {
       {/* APPAREL ACCOUNT: EXCLUSIVELY SYNC TO MOENGAGE */}
       {account === 'apparel' ? (
         <div className="workspace-panel max-w-2xl p-6 space-y-4">
-          <div className="space-y-2">
-            <p className="workspace-eyebrow">Apparel · RCS only</p>
-            <h2 className="text-xl font-medium text-gray-900">Sync approved templates to MoEngage</h2>
-            <p className="workspace-description">
-              Pull approved Karix RCS templates into your selected Apparel MoEngage workspace.
-              Manual spreadsheet submissions are disabled for this account.
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-semibold text-gray-900">Sync approved templates to MoEngage</h2>
+            <p className="text-sm text-gray-600">
+              Manual spreadsheet submissions are disabled for Apparel RCS.
             </p>
           </div>
           <div className="pt-2">

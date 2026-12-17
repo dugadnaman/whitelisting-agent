@@ -702,18 +702,13 @@ export default function WorkManagementPage() {
   return (
     <div className="workspace-page min-w-0 tabular-nums space-y-6 pb-16">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-200 pb-6">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="workspace-heading">Jira work management</h1>
-            <span className="inline-flex flex-wrap items-center gap-2 px-2.5 py-0.5 rounded-md text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 " />
-              Jira Project: {selectedProject}
-            </span>
-          </div>
-          <p className="workspace-description mt-2">
-            Track pending tickets by assignee, timeline deadlines, and rebalance campaign workloads across team members and interns.
-          </p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-200 pb-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="workspace-heading">Work management</h1>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            {selectedProject}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

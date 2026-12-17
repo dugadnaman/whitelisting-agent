@@ -244,11 +244,12 @@ function Workspace({ userId }: { userId: string }) {
   }
 
   return <div className="workspace-page mx-auto min-w-0 max-w-6xl space-y-6 pb-10">
-    <header className="space-y-3">
-      <p className="workspace-eyebrow">Apparel · MoEngage · WhatsApp</p>
-      <div className="flex flex-wrap items-start justify-between gap-3"><h1 className="workspace-heading">WhatsApp campaign drafts</h1><span className="text-sm text-gray-600">Draft only · No sending</span></div>
-      <p className="workspace-description max-w-3xl">Save the supplied content as MoEngage drafts, then complete missing details directly in MoEngage. Missing launch settings do not block draft saving. Template names and sender numbers resolve to approved workspace IDs; no sheet edits are needed.</p>
-      <details className="workspace-guide text-sm text-gray-600"><summary className="cursor-pointer font-medium text-gray-900">Before you begin: scheduling and goal-tracking rules</summary><p className="mt-3 leading-relaxed">Yearless sheet dates use the client-confirmed 2026 brief year; explicit sheet years take precedence. Approved-template CTAs do not need duplicate entries in the brief. Planned IST times are draft metadata, not activated schedules, and past dates are not moved forward. Goal tracking uses elapsed end − start from delivery: 29 October to 1 November is 3 days. Crocs, AGIPL, R&amp;B and CK have no conversion goals. No publishing, test sends or SMS fallback creation.</p></details>
+    <header className="flex flex-wrap items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h1 className="workspace-heading">WhatsApp drafts</h1>
+        <span className="text-[13px] text-gray-500">Apparel · MoEngage</span>
+      </div>
+      <span className="text-xs text-gray-500">Draft only</span>
     </header>
     <ol aria-label="Draft workflow progress" className="grid grid-cols-2 gap-3 border-b border-gray-200 pb-3 text-xs sm:grid-cols-4 sm:text-sm">
       {['Brand & brief', 'Review campaigns', 'Stage for approval', 'Save drafts'].map((label, index) => {

@@ -170,17 +170,10 @@ export default function MoEngageOpsPage() {
   return (
     <div className="workspace-page min-w-0 tabular-nums space-y-6 pb-16">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-200 pb-6">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="workspace-heading">MoEngage operations</h1>
-            <span className="inline-flex flex-wrap items-center gap-2 px-2.5 py-0.5 rounded-md text-sm font-medium bg-gray-50 text-gray-700 border border-gray-200">
-              Tata Capital
-            </span>
-          </div>
-          <p className="workspace-description mt-2">
-            Campaigns, flows, and flow nodes built by Attributics across Tata Capital verticals.
-          </p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-200 pb-4">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="workspace-heading">MoEngage ops</h1>
+          <span className="text-[13px] text-gray-500">Tata Capital</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

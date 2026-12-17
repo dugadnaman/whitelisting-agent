@@ -363,13 +363,10 @@ function FullSettingsPage() {
   return (
     <div className="workspace-page min-w-0 space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-gray-200">
-        <div>
-          <p className="workspace-eyebrow">Workspace configuration</p>
-          <h1 className="workspace-heading">Settings &amp; connections</h1>
-          <p className="workspace-description mt-2">
-            Configure integrations for the account and channel selected in “Whitelisting for” above.
-          </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-3 pb-4 border-b border-gray-200">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 className="workspace-heading">Settings</h1>
+          <span className="text-[13px] text-gray-500">{accountTitle} · {channelTitle}</span>
         </div>
       </div>
       {banner && (
@@ -379,79 +376,26 @@ function FullSettingsPage() {
         </div>
       )}
 
-      {/* Tenant Security Notice */}
-      {isTenantLocked && (
-        <div className="workspace-guide flex flex-wrap items-start justify-between gap-3 text-sm text-gray-600">
-          <div className="min-w-0 flex-1 break-words">
-            <div>
-              <span className="font-medium text-gray-900">Organization access: </span>
-              <span>Logged in as <strong className="font-medium">{currentUser?.name}</strong> ({currentUser?.email}). Scoped exclusively to <strong className="font-medium">{getAccountLabel(currentUser?.tenant_id)}</strong>.</span>
-            </div>
-          </div>
-          <span className="px-2 py-0.5 rounded text-sm font-mono font-medium bg-gray-100 text-gray-900">
-            {currentUser?.role || 'Operator'}
-          </span>
+      {!isAssigned ? (
+        <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 text-sm text-gray-700">
+          Select a specific account in the sidebar to manage its connections.
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2 rounded-xl border border-gray-200 bg-white p-1.5 w-fit">
+          <button type="button" aria-pressed={!showMoEngage} onClick={() => showConnection(false)} className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${!showMoEngage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>
+            {isSms ? 'VILPOWER · SMS DLT' : `Karix · ${channelTitle}`}
+          </button>
+          <button type="button" aria-pressed={showMoEngage} onClick={() => showConnection(true)} className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${showMoEngage ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>
+            MoEngage
+          </button>
         </div>
       )}
 
-
-      <section aria-labelledby="connections-heading" className="space-y-3">
-        <h2 id="connections-heading" className="text-lg font-medium text-gray-900">Connections</h2>
-        <p className="text-sm text-gray-500">
-          Connection management follows Whitelisting for. Opening an integration does not change your delivery destination or the extension’s active target.
-        </p>
-        {!isAssigned ? (
-          <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 text-sm text-gray-900">
-            Choose a specific account and channel in Whitelisting for above to manage its Karix connection or MoEngage integration. All accounts is an overview, not a connection destination.
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-2 rounded-xl border border-gray-200 bg-white p-2">
-            <button type="button" aria-pressed={!showMoEngage} onClick={() => showConnection(false)} className={`rounded-lg px-4 py-2 text-sm font-medium ${!showMoEngage ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>
-              {isSms ? 'VILPOWER · SMS DLT' : `Karix · ${channelTitle}`}
-            </button>
-            <button type="button" aria-pressed={showMoEngage} onClick={() => showConnection(true)} className={`rounded-lg px-4 py-2 text-sm font-medium ${showMoEngage ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>
-              MoEngage integration
-            </button>
-          </div>
-        )}
-      </section>
-
       {isAssigned && <>
 
-      {/* Target Info Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-gray-50/50 border border-gray-100 rounded-xl">
-        <div className="flex items-center gap-3">
-          <div>
-            <div className="text-sm font-medium text-gray-900">
-              {showMoEngage ? `MoEngage integration · ${accountTitle}` : `${isSms ? 'VILPOWER DLT' : 'Karix'} connection · ${accountTitle} · ${channelTitle}`}
-            </div>
-            <div className="text-sm text-gray-500">
-              {showMoEngage
-                ? 'MoEngage dashboard session used to sync approved Karix RCS templates into MoEngage Settings'
-                : isWhatsApp
-                ? 'Karix portal session for media uploads and the official WABA template API'
-                : isSms
-                ? 'DLT SMS template whitelisting via the Tata Capital VILPOWER portal; no SMS sending'
-                : 'RCS bot template registration using Karix bearer authentication'}
-            </div>
-          </div>
-        </div>
-
-      </div>
-
       {/* Credential Form Card */}
-      <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 sm:p-6 space-y-6">
-        <div className="workspace-guide space-y-2">
-          <h3 className="text-sm font-medium text-gray-900">Set up this connection</h3>
-          <p className="text-sm leading-relaxed text-gray-600">
-            {showMoEngage
-              ? 'Save the workspace identifiers first, then use Auth Sync to connect that workspace. Use Test connection to verify access; saving metadata alone does not confirm a live connection.'
-              : isSms
-                ? 'Use the VILPOWER session setup below for this Tata Capital SMS destination. This connection is for DLT whitelisting, not message sending.'
-                : 'Use Auth Sync below to connect the Karix portal for this account and channel.'}
-          </p>
-          {hasUnsavedSettings && <p role="status" className="text-sm font-medium text-amber-800">You have unsaved connection edits.</p>}
-        </div>
+      <div className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 sm:p-5 space-y-5">
+        {hasUnsavedSettings && <p role="status" className="text-sm font-medium text-amber-800">Unsaved connection changes.</p>}
         {showMoEngage && moeLoadedScope !== settingsScope && banner?.type !== 'error' && (
           <p role="status" className="text-sm text-gray-600">Loading saved settings for this account… Connection actions will be available when loading completes.</p>
         )}
@@ -473,36 +417,25 @@ function FullSettingsPage() {
                   placeholder="https://dashboard-XX.moengage.com"
                   className="workspace-input w-full font-mono"
                 />
-                <p className="text-sm text-gray-500 mt-1">
-                  The dashboard domain shown in the browser URL bar for this brand's MoEngage workspace.
-                </p>
               </div>
               <div>
-                <label htmlFor="moe_sender_id" className="block text-sm font-medium text-gray-700  mb-1">
-                  MoEngage sender profile ID
+                <label htmlFor="moe_sender_id" className="block text-sm font-medium text-gray-700 mb-1">
+                  Sender profile ID
                 </label>
                 <input
                   id="moe_sender_id"
                   type="text"
                   value={moeSenderId}
                   onChange={(e) => setMoeSenderId(e.target.value)}
-                  placeholder="MoEngage sender profile ID or Karix Bot ID (e.g. P7hzkqCcW3x96I6T)"
+                  placeholder="Karix Bot / Sender ID (e.g. P7hzkqCcW3x96I6T)"
                   className="workspace-input w-full font-mono"
                 />
-                <p className="text-sm text-gray-500 mt-1">
-                  The <code>sender_ids</code> value from MoEngage → Settings → SMS & RCS → Sender configuration.
-                </p>
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="moe_workspace_id" className="block text-sm font-medium text-gray-700  mb-1">MoEngage internal workspace ID</label>
-                <input id="moe_workspace_id" type="text" value={moeWorkspaceId} onChange={(event) => setMoeWorkspaceId(event.target.value)} placeholder="24-character alphanumeric ID from listApps / changeApp" className="workspace-input w-full font-mono" />
-                <p className="text-sm text-gray-500 mt-1">The portal’s 24-character alphanumeric workspace ID from listApps or changeApp. Preserve its exact case and confirm it belongs to this account; unknown workspaces are never adopted from browsing.</p>
+                <label htmlFor="moe_workspace_id" className="block text-sm font-medium text-gray-700 mb-1">Internal workspace ID</label>
+                <input id="moe_workspace_id" type="text" value={moeWorkspaceId} onChange={(event) => setMoeWorkspaceId(event.target.value)} placeholder="24-character alphanumeric ID" className="workspace-input w-full font-mono" />
               </div>
             </div>
-            <details className="rounded-lg border border-gray-200 p-3 text-sm text-gray-600">
-              <summary className="cursor-pointer font-medium text-gray-900">First-time MoEngage setup</summary>
-              <p className="pt-3 leading-relaxed">Save Dashboard URL, Internal Workspace ID, and Sender Profile ID with manual override off. Then refresh Auth Sync and connect, or explicitly enter a complete session for that configured workspace. Editing metadata never resubmits saved tokens or cookies.</p>
-            </details>
             <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
               <input type="checkbox" checked={manualMoeSession} onChange={(event) => {
                 setManualMoeSession(event.target.checked);
@@ -510,13 +443,13 @@ function FullSettingsPage() {
                 setMoeRefreshToken('');
                 setMoeCookie('');
               }} />
-              Explicitly replace this account’s complete MoEngage session manually
+              Manual session override
             </label>
             {manualMoeSession && <>
 
             <div>
-              <label htmlFor="moe_bearer_token" className="block text-sm font-medium text-gray-700  mb-1">
-                MoEngage bearer token
+              <label htmlFor="moe_bearer_token" className="block text-sm font-medium text-gray-700 mb-1">
+                Bearer token
               </label>
               <input
                 id="moe_bearer_token"
@@ -524,17 +457,14 @@ function FullSettingsPage() {
                 value={moeBearerToken}
                 autoComplete="off"
                 onChange={(event) => setMoeBearerToken(event.target.value)}
-                placeholder="Paste the Authorization: Bearer <JWT> header from MoEngage DevTools"
+                placeholder="Authorization: Bearer <JWT>"
                 className="workspace-input w-full font-mono"
               />
-              <p className="text-sm text-gray-500 mt-1">
-                Copy the Authorization bearer header from a read-only request for the configured workspace. Copy Refresh Token and Cookie from that same request; do not mix sessions.
-              </p>
             </div>
 
             <div>
-              <label htmlFor="moe_refresh_token" className="block text-sm font-medium text-gray-700  mb-1">
-                MoEngage refresh token
+              <label htmlFor="moe_refresh_token" className="block text-sm font-medium text-gray-700 mb-1">
+                Refresh token
               </label>
               <input
                 id="moe_refresh_token"
@@ -542,17 +472,14 @@ function FullSettingsPage() {
                 autoComplete="off"
                 value={moeRefreshToken}
                 onChange={(event) => setMoeRefreshToken(event.target.value)}
-                placeholder="Copy the refreshtoken request header from MoEngage DevTools"
+                placeholder="refreshtoken header"
                 className="workspace-input w-full font-mono"
               />
-              <p className="text-sm text-gray-500 mt-1">
-                Copy <code>refreshtoken</code> from the same request as the bearer token and cookie.
-              </p>
             </div>
 
             <div>
-              <label htmlFor="moe_cookie" className="block text-sm font-medium text-gray-700  mb-1">
-                MoEngage session cookie
+              <label htmlFor="moe_cookie" className="block text-sm font-medium text-gray-700 mb-1">
+                Session cookie
               </label>
               <input
                 id="moe_cookie"
@@ -560,50 +487,29 @@ function FullSettingsPage() {
                 value={moeCookie}
                 autoComplete="off"
                 onChange={(event) => setMoeCookie(event.target.value)}
-                placeholder="Copy the complete Cookie header from the same request"
+                placeholder="Cookie header"
                 className="workspace-input w-full font-mono"
               />
-              <p className="text-sm text-gray-500 mt-1">
-                Session cookies (<code>moe_uuid</code>, <code>moe_i_m</code>, <code>AWSALBTG</code>, etc.) that keep the dashboard session alive.
-              </p>
-            </div>
-
-            <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl space-y-2">
-              <div className="text-sm font-medium text-amber-900 flex items-center gap-2">
-                Manual snapshot instructions
-              </div>
-              <ol className="space-y-1 text-sm text-amber-800 list-decimal list-inside">
-                <li>Open MoEngage dashboard in Chrome (logged in)</li>
-                <li>Press F12 → Network tab → reload the page</li>
-                <li>Open a read-only inventory request on this account’s configured dashboard host and confirm its internal workspace ID.</li>
-                <li>Copy <code>authorization</code>, <code>refreshtoken</code>, and <code>cookie</code> together from that one request.</li>
-                <li>Paste all three above and Save. Cancel the override to discard the draft and keep the latest saved session.</li>
-              </ol>
             </div>
             </>}
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-gray-100">
-              <div className="text-sm text-gray-500">
-                Enables the <span className="font-medium text-gray-600">Sync to MoEngage</span> button on RCS template cards in Jira Briefs.
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={handleTestMoEngage}
-                  disabled={testing || saving || !isAssigned || moeLoadedScope !== settingsScope}
-                  className="flex-1 sm:flex-none px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {testing ? 'Testing...' : 'Test connection'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveMoEngage}
-                  disabled={saving || testing || !isAssigned || moeLoadedScope !== settingsScope}
-                  className="flex-1 sm:flex-none px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {saving ? 'Saving...' : 'Save MoEngage credentials'}
-                </button>
-              </div>
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={handleTestMoEngage}
+                disabled={testing || saving || !isAssigned || moeLoadedScope !== settingsScope}
+                className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
+              >
+                {testing ? 'Testing...' : 'Test connection'}
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveMoEngage}
+                disabled={saving || testing || !isAssigned || moeLoadedScope !== settingsScope}
+                className="workspace-button-primary disabled:opacity-50"
+              >
+                {saving ? 'Saving...' : 'Save'}
+              </button>
             </div>
           </>
         ) : isSms ? (
@@ -637,14 +543,11 @@ function FullSettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gray-100">
           <div>
             <h3 className="text-sm font-medium text-gray-900 flex items-center gap-2">
-              <span>Organization team</span>
-              <span className="text-sm font-mono font-normal text-gray-500">
-                {teamMembers.length} members
+              <span>Team</span>
+              <span className="text-xs font-mono font-normal text-gray-500">
+                {teamMembers.length}
               </span>
             </h3>
-            <p className="text-sm text-gray-500 mt-0.5">
-              Team accounts registered for <strong className="font-medium">{teamTenant ? getAccountLabel(teamTenant) : 'all organizations'}</strong>.
-            </p>
           </div>
           {canManageTeam && Boolean(teamTenant) && (
             <button
