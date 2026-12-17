@@ -208,7 +208,7 @@ export default function Nav({
       {/* Brand + Collapse Toggle */}
       <div className={collapsed ? 'px-4 py-4 md:flex md:flex-col md:items-center md:gap-2.5' : 'px-4 py-4 flex items-center justify-between gap-2'}>
         <div className="flex items-center gap-2.5 min-w-0">
-          <img src="/logo.svg" alt="Attributics" className="w-8 h-8 rounded-lg shrink-0 ring-1 ring-white/10" />
+          <img src="/logo.svg" alt="Attributics" className="w-8 h-8 rounded-lg shrink-0" />
           <div className={collapsed ? 'min-w-0 md:hidden' : 'min-w-0'}>
             <div className="font-heading text-[15px] font-semibold tracking-tight text-white leading-tight truncate">Attributics</div>
             <div className="text-[11.5px] text-gray-400 leading-snug mt-0.5 truncate">Campaign operations</div>
@@ -220,7 +220,7 @@ export default function Nav({
             onClick={onToggleCollapse}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden md:inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-400 hover:bg-white/10 hover:text-white transition-colors"
+            className="hidden md:inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-transparent text-gray-400 hover:border-white/[0.1] hover:bg-white/[0.07] hover:text-white transition-colors"
           >
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               {collapsed ? <path d="M8 5l5 5-5 5" /> : <path d="M12 5l-5 5 5 5" />}

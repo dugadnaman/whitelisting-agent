@@ -22,11 +22,8 @@ export default function DestinationSwitcher({ collapsed = false }: { collapsed?:
     : attributionPage
       ? 'Apparel · Attribution'
       : destinationLabel(account, channel, getAccountLabel(account));
-  const primaryName = campaignPage || attributionPage
-    ? 'Apparel Brand'
-    : account === 'all'
-      ? 'All Accounts'
-      : getAccountLabel(account);
+  const accountName = destinationAccountLabel(account, getAccountLabel(account));
+  const primaryName = campaignPage || attributionPage ? 'Apparel' : accountName;
   const subLabel = campaignPage
     ? 'WhatsApp drafts'
     : attributionPage
@@ -41,7 +38,22 @@ export default function DestinationSwitcher({ collapsed = false }: { collapsed?:
       : account === 'all'
         ? 'Overview'
         : 'Destination';
-  const shortTag = account === 'all' ? 'ALL' : account.slice(0, 3).toUpperCase();
+  const dotColor = campaignPage || channel === 'whatsapp'
+    ? 'bg-emerald-400'
+    : attributionPage || channel === 'rcs'
+      ? 'bg-brand-400'
+      : channel === 'sms'
+        ? 'bg-sky-400'
+        : 'bg-gray-400';
+  const monogram = account === 'all'
+    ? 'ALL'
+    : account === 'bajaj'
+      ? 'BF'
+      : account === 'apparel'
+        ? 'AP'
+        : account.startsWith('tc') || account === 'tata'
+          ? 'TC'
+          : account.slice(0, 2).toUpperCase();
 
   const open = () => {
     setNextAccount(account);
@@ -60,19 +72,26 @@ export default function DestinationSwitcher({ collapsed = false }: { collapsed?:
         aria-label={`Change workspace destination (current: ${label})`}
         className={
           collapsed
-            ? 'w-full md:w-10 md:h-10 flex items-center justify-between md:justify-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.06] px-3 py-2.5 md:p-0 text-left hover:border-white/[0.18] hover:bg-white/[0.1] transition-colors'
-            : 'w-full flex items-center justify-between gap-2 rounded-lg border border-white/[0.1] bg-white/[0.06] px-3 py-2.5 text-left hover:border-white/[0.18] hover:bg-white/[0.1] transition-colors'
+            ? 'group w-full md:w-10 md:h-10 flex items-center justify-between md:justify-center gap-2 rounded-xl border border-white/[0.1] bg-gradient-to-b from-white/[0.08] to-white/[0.03] px-3 py-2.5 md:p-0 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-white/20 hover:from-white/[0.11] hover:to-white/[0.05] transition-all'
+            : 'group w-full flex items-center justify-between gap-2.5 rounded-xl border border-white/[0.1] bg-gradient-to-b from-white/[0.08] to-white/[0.03] px-2.5 py-2 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-white/20 hover:from-white/[0.11] hover:to-white/[0.05] transition-all'
         }
       >
-        <div className={collapsed ? 'min-w-0 md:hidden' : 'min-w-0'}>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-gray-400 truncate">{eyebrow}</p>
-          <p id="current-destination" aria-live="polite" className="text-[13px] font-semibold text-white truncate mt-0.5">{primaryName}</p>
-          <p className="text-[11px] font-medium text-brand-300 truncate mt-0.5">{subLabel}</p>
+        <div className={collapsed ? 'flex items-center gap-2.5 min-w-0 md:hidden' : 'flex items-center gap-2.5 min-w-0'}>
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-500/20 border border-brand-400/25 text-[11px] font-bold tracking-tight text-brand-300">
+            {monogram}
+          </span>
+          <div className="min-w-0">
+            <p id="current-destination" aria-live="polite" className="text-[13px] font-semibold text-white leading-tight truncate">{primaryName}</p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-gray-300 truncate">
+              <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full shrink-0 ${dotColor}`} />
+              <span className="truncate">{subLabel}</span>
+            </p>
+          </div>
         </div>
         {collapsed && (
-          <span className="hidden md:inline-flex text-[11px] font-bold tracking-tight text-brand-300">{shortTag}</span>
+          <span className="hidden md:inline-flex text-[11px] font-bold tracking-tight text-brand-300">{monogram}</span>
         )}
-        <svg aria-hidden="true" className={collapsed ? 'h-4 w-4 shrink-0 text-gray-400 md:hidden' : 'h-4 w-4 shrink-0 text-gray-400'} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <svg aria-hidden="true" className={collapsed ? 'h-4 w-4 shrink-0 text-gray-400 group-hover:text-gray-200 transition-colors md:hidden' : 'h-4 w-4 shrink-0 text-gray-400 group-hover:text-gray-200 transition-colors'} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path strokeLinecap="round" strokeLinejoin="round" d="M7 8l3-3 3 3M7 12l3 3 3-3" />
         </svg>
       </button>
