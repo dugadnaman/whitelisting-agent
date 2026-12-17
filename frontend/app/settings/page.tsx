@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { updateCredentials, testGemini, createAccount, deleteAccount, fetchTeam, inviteColleague, fetchMoEngageCredentials, saveMoEngageCredentials, testMoEngageConnection, canAccessAccount, authorizedAccount, accountOrganization, fetchAccessRequests, approveAccessRequest } from '@/lib/api';
+import { createAccount, deleteAccount, fetchTeam, inviteColleague, fetchMoEngageCredentials, saveMoEngageCredentials, testMoEngageConnection, canAccessAccount, authorizedAccount, accountOrganization, fetchAccessRequests, approveAccessRequest } from '@/lib/api';
 import type { AccountItem, AuthUser, RequestedTenant, Channel } from '@/lib/api';
 import { useApp } from '@/lib/context';
 import { destinationAccountLabel } from '@/lib/destination';
@@ -63,13 +63,10 @@ function FullSettingsPage() {
   currentSettingsScope.current = settingsScope;
   useEffect(() => {
     setSmsSessionDirty(false);
-    setGeminiApiKey('');
     setBanner(null);
   }, [settingsScope, syncRevision]);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [geminiApiKey, setGeminiApiKey] = useState('');
-  const [geminiTesting, setGeminiTesting] = useState(false);
   const [banner, setBanner] = useState<Banner>(null);
 
   // MoEngage form state
@@ -195,7 +192,6 @@ function FullSettingsPage() {
     return Object.fromEntries(Object.entries(values).filter(([key, value]) => value.trim() && value.trim() !== (saved[key] || '').trim()).map(([key, value]) => [key, value.trim()]));
   }
   const hasUnsavedSettings = isAssigned && (
-    Boolean(geminiApiKey.trim()) ||
     (!showMoEngage && isSms && smsSessionDirty) ||
     (showMoEngage && moeLoadedScope === settingsScope && (
       manualMoeSession || Object.entries({ base_url: moeBaseUrl, workspace_id: moeWorkspaceId, sender_id: moeSenderId }).some(([key, value]) => value.trim() !== (savedMoeFields.current[key] || '').trim())
@@ -276,49 +272,6 @@ function FullSettingsPage() {
       });
     } finally {
       setDeleting(false);
-    }
-  }
-
-
-  async function handleTestGemini() {
-    setGeminiTesting(true);
-    setBanner(null);
-    try {
-      const res = await testGemini(geminiApiKey.trim());
-      if (currentSettingsScope.current !== settingsScope) return;
-      if (res.ok) {
-        setBanner({
-          type: 'success',
-          message: `Gemini connected (${res.model || 'Google AI Studio'}). Semantic decisions are available.`,
-        });
-      } else {
-        setBanner({ type: 'error', message: res.error || 'Gemini connectivity test failed.' });
-      }
-    } catch (err) {
-      if (currentSettingsScope.current !== settingsScope) return;
-      setBanner({
-        type: 'error',
-        message: err instanceof Error ? err.message : 'Gemini connectivity test failed',
-      });
-    } finally {
-      setGeminiTesting(false);
-    }
-  }
-
-  async function handleSaveGemini() {
-    if (currentUser?.role !== 'superadmin' || !isAssigned || !geminiApiKey.trim()) return;
-    setSaving(true);
-    setBanner(null);
-    try {
-      await updateCredentials({ account: selectedAccount, channel: selectedChannel, gemini_api_key: geminiApiKey.trim(), user_name: currentOperator });
-      if (currentSettingsScope.current !== settingsScope) return;
-      setGeminiApiKey('');
-      setBanner({ type: 'success', message: 'Gemini API key saved to encrypted server storage. No portal sessions were changed.' });
-    } catch (err) {
-      if (currentSettingsScope.current !== settingsScope) return;
-      setBanner({ type: 'error', message: err instanceof Error ? err.message : 'Could not save Gemini API key.' });
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -657,51 +610,6 @@ function FullSettingsPage() {
           <SmsDltSessionForm key={settingsScope} account={selectedAccount} onDirty={setSmsSessionDirty} />
         ) : null}
       </div>
-
-      {/* Gemini semantic checks */}
-      {currentUser?.role === 'superadmin' && <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-6 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-medium text-gray-900">Gemini semantic checks</h3>
-            <p className="text-sm text-gray-500 mt-1">
-              Uses Google Gemini for semantic checks on identified components: category, language,
-              template completeness, and rejecting internal workflow identifiers (like ticket keys and sheet names) from customer headings.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex-1">
-            <label htmlFor="gemini_api_key" className="block text-sm font-medium text-gray-700  mb-1">
-              Google AI Studio API key
-            </label>
-            <input
-              id="gemini_api_key"
-              type="password"
-              value={geminiApiKey}
-              onChange={(e) => setGeminiApiKey(e.target.value)}
-              placeholder="Paste GEMINI_API_KEY"
-              className="workspace-input w-full font-mono"
-            />
-          </div>
-          <div className="flex items-end">
-            <button
-              type="button"
-              onClick={handleTestGemini}
-              disabled={geminiTesting || saving || !geminiApiKey.trim()}
-              className="w-full sm:w-auto px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
-            >
-              {geminiTesting ? 'Testing...' : 'Test Gemini'}
-            </button>
-            <button type="button" onClick={handleSaveGemini} disabled={saving || geminiTesting || !isAssigned || !geminiApiKey.trim()} className="ml-2 px-4 py-2 rounded-lg bg-gray-600 text-white text-sm font-medium disabled:opacity-50">
-              {saving ? 'Saving...' : 'Save Gemini key'}
-            </button>
-          </div>
-        </div>
-        <p className="text-sm text-gray-500">
-          One-time setup with an existing Google AI Studio API key; the browser cannot generate it.
-          Save the key to encrypted server storage. Leave it blank to preserve the saved key.
-        </p>
-      </div>}
       </>}
       <details className="rounded-2xl border border-gray-200 bg-white p-6">
         <summary className="cursor-pointer text-sm font-medium text-gray-900">Team &amp; administration</summary>
