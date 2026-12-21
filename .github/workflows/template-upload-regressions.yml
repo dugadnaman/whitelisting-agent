@@ -36,7 +36,14 @@ jobs:
         run: npm ci --prefix frontend
       - name: Install regression browser
         run: python -m playwright install --with-deps chromium
-      - name: Verify extraction, connections, drafts and provider boundaries
-        run: sh scripts/check-template-safeguards.sh
+      - name: Verify template safeguards and grade workflow scenarios
+        run: sh scripts/check-template-safeguards.sh --junitxml=workflow-evals.xml
+      - name: Upload workflow evaluation report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: workflow-eval-results
+          path: workflow-evals.xml
+          if-no-files-found: ignore
       - name: Build production frontend
         run: npm run build --prefix frontend

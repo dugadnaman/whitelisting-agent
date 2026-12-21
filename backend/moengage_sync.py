@@ -630,7 +630,10 @@ def create_moengage_rcs_template(
         err_reason = data.get("reason") or str(data)
         raise RuntimeError(f"MoEngage template creation rejected: {err_reason}")
 
-    moe_id = data.get("data", {}).get("id")
+    record = data.get("data")
+    moe_id = record.get("id") if isinstance(record, dict) else None
+    if not isinstance(moe_id, str) or not moe_id.strip():
+        raise RuntimeError("MoEngage did not confirm template registration. Check the destination before retrying.")
     logger.info("RCS template '%s' successfully created in MoEngage (ID: %s)", clean_name, moe_id)
     return {
         "ok": True,
@@ -638,7 +641,7 @@ def create_moengage_rcs_template(
         "template_id": clean_id,
         "moengage_id": moe_id,
         "workspace_id": cfg["workspace_id"],
-        "created_at": data.get("data", {}).get("created_at"),
+        "created_at": record.get("created_at"),
     }
 
 

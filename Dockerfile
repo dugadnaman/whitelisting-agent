@@ -65,6 +65,7 @@ COPY docker-entrypoint.py /app/docker-entrypoint.py
 
 # The same offline regressions gate CI and every production image build.
 COPY scripts/check-template-safeguards.sh /tmp/check-template-safeguards.sh
+COPY scripts/run-workflow-evals.sh ./scripts/run-workflow-evals.sh
 RUN pip install --no-cache-dir --target /tmp/template-test-deps pytest && \
     PYTHONPATH=/tmp/template-test-deps:$PYTHONPATH sh /tmp/check-template-safeguards.sh && \
     rm -rf /tmp/template-test-deps .pytest_cache

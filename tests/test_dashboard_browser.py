@@ -69,6 +69,9 @@ def dashboard(dashboard_modules):
     def serve(route):
         request = route.request
         url = urlsplit(request.url)
+        if (url.scheme, url.netloc) != ("http", "127.0.0.1:4173"):
+            route.abort()
+            return
         query = parse_qs(url.query)
         if url.path == "/":
             route.fulfill(content_type="text/html", body='<!doctype html><div id="root"></div>')
@@ -117,7 +120,7 @@ def dashboard(dashboard_modules):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        context = browser.new_context(viewport={"width": 1440, "height": 1100})
+        context = browser.new_context(viewport={"width": 1440, "height": 1100}, service_workers="block")
         context.route("**/*", serve)
         page = context.new_page()
         page_errors = []

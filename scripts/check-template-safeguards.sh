@@ -33,3 +33,5 @@ python -m pytest -q \
   tests/test_inventory_contract.py
 
 node --test frontend/lib/tab-state.test.cjs frontend/lib/template-status.test.cjs frontend/lib/whitelisting.test.cjs
+
+sh scripts/run-workflow-evals.sh "$@"

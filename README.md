@@ -115,6 +115,7 @@ and **SQLite or PostgreSQL** for persistence. Docker packages the production ser
 - [frontend/](frontend/) — the operator workspace.
 - [browser-extension/](browser-extension/) — provider-session connection support.
 - [tests/](tests/) — automated workflow and integration safeguards.
+- [Workflow evaluation guide](docs/workflow-evaluations.md) — scenario coverage, local commands, CI and live verification.
 - [samples/](samples/) — example input files.
 - [docs/](docs/) — focused integration and operational documentation.
 

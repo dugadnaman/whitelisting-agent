@@ -13,6 +13,7 @@ import time
 from typing import Any
 
 from activity_tracker import log_activity
+from auth import TATA_SUB_ACCOUNTS
 from config import _load_env_file
 from db import init_database
 from db_queue import create_job_with_tasks, record_task_result
@@ -93,6 +94,10 @@ def tool_inspect_template(
                     "template_id": str(live_match.get("templateId")),
                     "approval_status": str(live_match.get("status", "SUBMITTED")).lower(),
                     "template_message": vi.get("textMessage", ""),
+                    "template_type": vi.get("type"),
+                    "template_category": live_match.get("templateCategory"),
+                    "bot_id": vi.get("botId") or live_match.get("botId"),
+                    "suggestions": vi.get("suggestions") or [],
                     "live": True,
                 }
             )
@@ -471,7 +476,7 @@ def tool_diagnose_and_fix(
                 client=account,
             )
             res = submit_template(sub, client=account)
-            diagnosis["resubmitted"] = True
+            diagnosis["resubmitted"] = res.status == SubmissionStatus.SUBMITTED and bool(res.provider_ref_id)
             diagnosis["submission_result"] = {
                 "status": res.status.value,
                 "provider_ref_id": res.provider_ref_id,
@@ -499,20 +504,29 @@ def tool_diagnose_and_fix(
                     "category": fixed_category,
                     "issues_fixed": len(warnings),
                 },
-                status="success"
-                if res.status in (SubmissionStatus.SUBMITTED, SubmissionStatus.DUPLICATE)
-                else "failed",
+                status="success" if diagnosis["resubmitted"] else "failed",
             )
         else:
+            bot_id = tmpl.get("bot_id")
+            rcs_category = str(tmpl.get("template_category") or "").upper()
+            if (tmpl.get("template_type") != "text" or not bot_id or not fixed_body.strip()
+                    or rcs_category not in ("TRANSACTIONAL", "PROMOTIONAL")):
+                diagnosis["submission_result"] = {
+                    "status": "not_attempted",
+                    "error": "Copilot resubmission requires an RCS text template with a known bot and category. Use the template editor to review other templates.",
+                }
+                return {"success": True, "diagnosis": diagnosis}
             sub = RcsTemplateSubmission(
                 source_ref=f"agent_fix_{new_name}",
                 template_name=new_name[:25],
-                template_type=tmpl.get("template_type") or "text",
-                template_message=fixed_body,
+                bot_id=bot_id,
+                text_message=fixed_body,
+                suggestions=tmpl.get("suggestions") or [],
+                template_category=rcs_category,
                 client=account,
             )
             res = submit_rcs_template(sub, client=account)
-            diagnosis["resubmitted"] = True
+            diagnosis["resubmitted"] = res.status.value == "submitted" and bool(res.template_id)
             diagnosis["submission_result"] = {
                 "status": res.status.value,
                 "template_id": res.template_id,
@@ -529,7 +543,7 @@ def tool_diagnose_and_fix(
                     "status": res.status.value,
                     "issues_fixed": len(warnings),
                 },
-                status="success" if res.status.value == "submitted" else "failed",
+                status="success" if diagnosis["resubmitted"] else "failed",
             )
 
     return {"success": True, "diagnosis": diagnosis}
@@ -764,7 +778,8 @@ def _check_agent_tenant_isolation(text: str, user_profile: dict | None, account:
                         "actions_taken": [],
                         "suggested_actions": [f"List {user_tenant} templates", "Poll approval status"],
                     }, account
-            account = user_tenant
+            requested = account.lower().strip()
+            account = requested if user_tenant == "tata" and requested in TATA_SUB_ACCOUNTS else user_tenant
     return None, account
 
 
@@ -1228,6 +1243,7 @@ def _looks_like_template_body(text: str) -> bool:
         "can",
         "check",
         "create",
+        "diagnose",
         "do",
         "does",
         "find",
@@ -1235,10 +1251,12 @@ def _looks_like_template_body(text: str) -> bool:
         "get",
         "give",
         "how",
+        "inspect",
         "is",
         "list",
         "poll",
         "please",
+        "resubmit",
         "search",
         "show",
         "submit",
@@ -1442,6 +1460,7 @@ def _handle_agent_rejection_diagnosis(text: str, account: str, channel: str, use
     cand = rej_match.group(1).strip()
     stopwords = (
         "why",
+        "and",
         "template",
         "templates",
         "rejected",
@@ -1466,7 +1485,7 @@ def _handle_agent_rejection_diagnosis(text: str, account: str, channel: str, use
             t
             for t in tokens
             if t.lower() not in stopwords
-            and t.lower() not in ("check", "was", "fix", "and", "resubmit", "for", "bajaj", "tata")
+            and t.lower() not in ("check", "was", "fix", "resubmit", "for", "bajaj", "tata")
         ]
         cand = filtered[0] if filtered else cand
     if cand.lower() in stopwords:
@@ -1478,7 +1497,9 @@ def _handle_agent_rejection_diagnosis(text: str, account: str, channel: str, use
         if tool_inspect_template(base_cand, account=account, channel=channel).get("found"):
             cand = base_cand
 
-    auto_submit = any(w in text.lower() for w in ["resubmit", "submit", "apply", "create"])
+    write_verbs = r"\b(?:resubmit|submit|apply|create)\b"
+    declined_write = re.search(r"\b(?:do not|don['’]t|never|without)\s+" + write_verbs, text, re.IGNORECASE)
+    auto_submit = not declined_write and bool(re.search(write_verbs, text, re.IGNORECASE))
     diag_res = tool_diagnose_and_fix(
         template_name=cand,
         account=account,
@@ -1517,11 +1538,19 @@ def _handle_agent_rejection_diagnosis(text: str, account: str, channel: str, use
         f"#### 🛠️ Meta Policy Auto-Remediations:\n{fix_summary}\n\n"
         f"#### 📝 Remediated Compliant Body:\n```\n{d['remediated_body']}\n```\n"
     )
-    if d.get("resubmitted"):
-        sub_res = d.get("submission_result", {})
+    if sub_res := d.get("submission_result"):
         job_str = f" (Job ID: `{d['job_id']}`)" if d.get("job_id") else ""
-        reply += f"\n✅ **Autonomously enqueued and submitted as:** `{d['new_version_name']}`{job_str} (Status: `{sub_res.get('status', 'submitted').upper()}`)"
-        suggested = ["Poll approval status", "List pending templates", f"Inspect {d['new_version_name']}"]
+        if d["resubmitted"]:
+            reply += f"\n✅ **Confirmed submitted as:** `{d['new_version_name']}`{job_str}. Submission is not approval."
+            suggested = ["Poll approval status", "List pending templates", f"Inspect {d['new_version_name']}"]
+        else:
+            reason = sub_res.get("error")
+            status = "Submission not attempted" if sub_res.get("status") == "not_attempted" else "Submission not confirmed"
+            reply += f"\n⚠️ **{status}** for `{d['new_version_name']}`{job_str}."
+            if reason:
+                reply += f" Provider response: {reason}"
+            reply += " Check the catalog before retrying."
+            suggested = [f"Inspect {d['new_version_name']}", "List pending templates"]
     else:
         reply += f"\n💡 Remediated copy is ready. Would you like me to submit `{d['new_version_name']}`?"
         suggested = [f"Fix and resubmit as {d['new_version_name']}", "List rejected templates", "Poll approval status"]
