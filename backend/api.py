@@ -989,10 +989,14 @@ def _fetch_rcs_inventory(client: str, *, bot_id: str | None = None) -> list[dict
 
 
 
-def _merge_rcs_templates(acc: str, status: str | None, search: str | None) -> list[dict]:
+def _merge_rcs_templates(
+    acc: str, status: str | None, search: str | None, *, scope_bot_id: str | None = None,
+) -> list[dict]:
     local_entries = load_rcs_log(RCS_LOG_PATH, client=acc)
-    live_templates = _fetch_rcs_inventory(acc)
-    bot_id = get_rcs_bot_id(acc)
+    if scope_bot_id:
+        local_entries = [entry for entry in local_entries if entry.get("bot_id") == scope_bot_id]
+    live_templates = _fetch_rcs_inventory(acc, bot_id=scope_bot_id) if scope_bot_id else _fetch_rcs_inventory(acc)
+    bot_id = scope_bot_id or get_rcs_bot_id(acc)
     configured_bots = set(get_rcs_bot_ids(acc))
     merged_entries = []
 
@@ -1000,7 +1004,9 @@ def _merge_rcs_templates(acc: str, status: str | None, search: str | None) -> li
         if not isinstance(lt, dict):
             continue
         vi = lt.get("viTemplate") if isinstance(lt.get("viTemplate"), dict) else {}
-        live_bot = str(lt.get("botId") or vi.get("botId") or "")
+        live_bot = str(lt.get("botId") or lt.get("senderId") or vi.get("botId") or "")
+        if scope_bot_id and live_bot and live_bot != scope_bot_id:
+            raise HTTPException(status_code=503, detail="Karix returned inventory for a different RCS bot.")
         if live_bot and live_bot not in configured_bots:
             continue
         name = vi.get("name") or lt.get("template_name") or str(lt.get("templateId", ""))
@@ -1068,14 +1074,14 @@ def _merge_rcs_templates(acc: str, status: str | None, search: str | None) -> li
         }
         merged_entries.append(entry)
 
-    by_id = {entry["provider_ref_id"]: entry for entry in merged_entries if entry["provider_ref_id"]}
+    by_id = {(entry["bot_id"], entry["provider_ref_id"]): entry for entry in merged_entries if entry["provider_ref_id"]}
     represented = set()
     rows = []
     for local in local_entries:
         entry = {**local, "error": _clean_error_message(local.get("error")), "live": False, "exists_on_waba": False}
         # Never attach history from another bot or a failed/blocked attempt by name.
-        live = by_id.get(str(local.get("provider_ref_id") or ""))
-        if live and local.get("bot_id") == bot_id:
+        live = by_id.get((local.get("bot_id"), str(local.get("provider_ref_id") or "")))
+        if live:
             represented.add(id(live))
             approval = local.get("approval_status")
             entry = {**live, **entry, "live": True, "exists_on_waba": True,
@@ -1178,6 +1184,7 @@ def get_templates(
     status: str | None = Query(None),
     search: str | None = Query(None),
     live: bool = Query(True),
+    bot_id: str | None = Query(None),
     current_user: dict = Depends(get_current_user),
 ):
     require_tenant_access(account, current_user)
@@ -1185,13 +1192,18 @@ def get_templates(
     chan = channel.lower() if not live else ("rcs" if acc == "apparel" else channel.lower())
     if not live:
         acc, chan = _explicit_submission_destination(account, channel, current_user)
+    if bot_id and (acc != "apparel" or chan != "rcs" or bot_id not in get_rcs_bot_ids(acc)):
+        raise HTTPException(status_code=422, detail="Choose a configured Apparel RCS bot.")
     try:
         if not live:
-            entries = _filter_and_sort_templates(_durable_template_history(acc, chan), status, search)
+            entries = _durable_template_history(acc, chan)
+            if bot_id:
+                entries = [entry for entry in entries if entry.get("bot_id") == bot_id]
+            entries = _filter_and_sort_templates(entries, status, search)
         elif chan == "sms":
             entries = _merge_sms_templates(acc, status, search)
         elif chan == "rcs":
-            entries = _merge_rcs_templates(acc, status, search)
+            entries = _merge_rcs_templates(acc, status, search, scope_bot_id=bot_id)
         else:
             entries = _merge_wa_templates(acc, status, search)
         return [_json_safe(e) for e in entries]

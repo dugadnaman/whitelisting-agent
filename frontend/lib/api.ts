@@ -435,6 +435,7 @@ export async function fetchTemplates(params?: {
   status?: string;
   search?: string;
   live?: boolean;
+  botId?: string;
 }): Promise<Template[]> {
   const qs = new URLSearchParams();
   qs.set("account", params?.account || "bajaj");
@@ -442,6 +443,7 @@ export async function fetchTemplates(params?: {
   if (params?.status) qs.set("status", params.status);
   if (params?.search) qs.set("search", params.search);
   if (params?.live === false) qs.set("live", "false");
+  if (params?.botId) qs.set("bot_id", params.botId);
 
   const res = await fetchWithRetry(getApiUrl(`/api/templates?${qs.toString()}`), undefined, params?.channel === 'sms' ? 0 : 2, 800, params?.channel === 'sms' ? 180000 : 60000);
   if (!res.ok) throw new Error(await getErrorMessage(res));

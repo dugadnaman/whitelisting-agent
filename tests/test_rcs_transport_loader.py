@@ -226,6 +226,33 @@ def apparel_bots(monkeypatch):
     return ["apparel-one", "apparel-two"]
 
 
+def test_healthy_apparel_bot_inventory_survives_another_bot_failure(provider, apparel_bots, provision_user):
+    import api
+    from fastapi.testclient import TestClient
+
+    def inventory(body):
+        if body["senderId"] == "apparel-two":
+            return 200, {"status": "failure"}
+        assert body["senderId"] == "apparel-one"
+        return 200, {"status": "success", "templateInfo": [
+            {"templateId": "aldoref", "status": "APPROVED", "viTemplate": {"name": "aldotemplate"}},
+        ]}
+
+    provider.routes["/inventory"] = inventory
+    _, headers = provision_user(tenant="apparel")
+    client = TestClient(api.app, headers=headers)
+    path = "/api/templates?account=apparel&channel=rcs"
+    assert client.get(path).status_code == 503
+    provider.calls.clear()
+    response = client.get(path + "&bot_id=apparel-one&search=aldotemplate")
+    assert response.status_code == 200
+    assert [(row["template_name"], row["bot_id"]) for row in response.json()] == [("aldotemplate", "apparel-one")]
+    assert [json.loads(call[1])["senderId"] for call in provider.calls] == ["apparel-one"]
+    provider.calls.clear()
+    assert client.get(path + "&bot_id=foreign-bot").status_code == 422
+    assert provider.calls == []
+    assert client.get(path + "&bot_id=apparel-two").status_code == 503
+
 def test_apparel_valid_empty_inventory_is_empty(provider, apparel_bots):
     assert rcs_client.fetch_rcs_templates(client="apparel") == []
     assert {json.loads(call[1])["senderId"] for call in provider.calls} == set(apparel_bots)

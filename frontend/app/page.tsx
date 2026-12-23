@@ -142,6 +142,7 @@ export default function DashboardPage() {
   const [activityError, setActivityError] = useState<string | null>(null);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const apparelRcs = account === 'apparel' && channel === 'rcs';
+  const inventoryBot = apparelRcs ? botFilter : '';
   const inventorySearch = apparelRcs ? '' : debouncedSearch;
   const [lastSynced, setLastSynced] = useState<string | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -150,15 +151,17 @@ export default function DashboardPage() {
   const templatesFlightsRef = useRef(new Set<string>());
   const templatesQueryRef = useRef('');
   templatesQueryRef.current = JSON.stringify([account, channel, inventorySearch]);
-  const dataScopeRef = useRef(`${account}:${channel}`);
-  if (dataScopeRef.current !== `${account}:${channel}`) {
-    dataScopeRef.current = `${account}:${channel}`;
+  const dataScope = `${account}:${channel}:${inventoryBot}`;
+  const dataScopeRef = useRef(dataScope);
+  if (dataScopeRef.current !== dataScope) {
+    dataScopeRef.current = dataScope;
     requestVersionRef.current += 1;
   }
   useEffect(() => () => { requestVersionRef.current += 1; }, []);
   const [lastInventoryRead, setLastInventoryRead] = useState<string | null>(null);
   const [selectedTemplates, setSelectedTemplates] = useState<Map<string, Template>>(new Map());
   const rcsInventoryRef = useRef<Template[] | null>(null);
+  const apparelFullInventoryRef = useRef<Template[] | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteFeedback, setDeleteFeedback] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [showFileDeleteModal, setShowFileDeleteModal] = useState(false);
@@ -378,9 +381,8 @@ export default function DashboardPage() {
     return () => clearTimeout(t);
   }, [search]);
 
-  // Reset filters when switching account or channel
   useEffect(() => {
-    setStatsLoading(true);
+    setStatsLoading(!inventoryBot);
     setTemplatesLoading(true);
     setStats(null);
     setTemplates([]);
@@ -389,18 +391,23 @@ export default function DashboardPage() {
     setTemplatesError(null);
     setLastSynced(null);
     setLastInventoryRead(null);
+    rcsInventoryRef.current = null;
+  }, [account, channel, inventoryBot]);
+
+  // Reset filters when switching account or channel, not when browsing a bot.
+  useEffect(() => {
     setStatusFilter('');
     setOperatorFilter('all');
     setBotFilter('');
     setSearch('');
     setExpandedRow(null);
     setSelectedTemplates(new Map());
-    rcsInventoryRef.current = null;
+    apparelFullInventoryRef.current = null;
     setDeleteFeedback(null);
   }, [account, channel]);
 
   const loadStats = useCallback(async (live = true) => {
-    if (!mounted || (!live && channel === 'rcs')) return;
+    if (!mounted || inventoryBot || dataScope !== dataScopeRef.current || (!live && channel === 'rcs')) return;
     const requestVersion = requestVersionRef.current;
     if (statsFlightsRef.current.has(requestVersion)) return;
     statsFlightsRef.current.add(requestVersion);
@@ -427,10 +434,10 @@ export default function DashboardPage() {
       statsFlightsRef.current.delete(requestVersion);
       if (requestVersion === requestVersionRef.current) setStatsLoading(false);
     }
-  }, [account, channel, mounted]);
+  }, [account, channel, dataScope, inventoryBot, mounted]);
 
   const loadTemplates = useCallback(async (live = true) => {
-    if (!mounted) return;
+    if (!mounted || dataScope !== dataScopeRef.current) return;
     const requestVersion = requestVersionRef.current;
     const query = templatesQueryRef.current;
     const flight = `${requestVersion}:${query}`;
@@ -440,12 +447,14 @@ export default function DashboardPage() {
       if (live) setTemplatesLoading(true);
       const params: { status?: string; search?: string } = {};
       if (inventorySearch) params.search = inventorySearch;
-      const data = await fetchTemplates({ account, channel, ...params, live });
+      const data = await fetchTemplates({ account, channel, ...params, live, botId: inventoryBot });
       if (requestVersion !== requestVersionRef.current || query !== templatesQueryRef.current) return;
       setTemplates(previous => live ? data : mergeStoredTemplates(previous, data));
       if (channel === 'rcs') {
-        if (live && !inventorySearch) rcsInventoryRef.current = data;
-        else if (!live && rcsInventoryRef.current) {
+        if (live && !inventorySearch) {
+          rcsInventoryRef.current = data;
+          if (apparelRcs && !inventoryBot) apparelFullInventoryRef.current = data;
+        } else if (!live && rcsInventoryRef.current) {
           rcsInventoryRef.current = mergeStoredTemplates(rcsInventoryRef.current, data);
         }
         if (rcsInventoryRef.current) {
@@ -464,7 +473,7 @@ export default function DashboardPage() {
       templatesFlightsRef.current.delete(flight);
       if (requestVersion === requestVersionRef.current && query === templatesQueryRef.current) setTemplatesLoading(false);
     }
-  }, [account, channel, inventorySearch, mounted]);
+  }, [account, apparelRcs, channel, dataScope, inventoryBot, inventorySearch, mounted]);
 
   const loadActivity = useCallback(async () => {
     if (!mounted) return;
@@ -624,8 +633,9 @@ export default function DashboardPage() {
   const channelLabel = formatChannel(channel);
 
   // Keep Apparel's bot choices available while search/status filters narrow the rows.
+  const allApparelTemplates = apparelFullInventoryRef.current;
   const botIds = Array.from(new Set([
-    ...templates.flatMap(t => t.bot_id ? [t.bot_id] : t.sender_ids || []),
+    ...(allApparelTemplates ?? templates).flatMap(t => t.bot_id ? [t.bot_id] : t.sender_ids || []),
     ...syncWorkspaces.flatMap(workspace => workspace.bot_id ? [workspace.bot_id] : []),
     ...(botFilter ? [botFilter] : []),
   ])).sort();
@@ -800,7 +810,7 @@ export default function DashboardPage() {
                     : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
                 }`}
               >
-                All bots ({templatesLoading && templates.length === 0 ? '…' : templates.length.toLocaleString()})
+                All bots ({allApparelTemplates ? allApparelTemplates.length.toLocaleString() : '—'})
               </button>
               <a href="/settings" className="text-xs font-medium text-brand-700 hover:underline">
                 MoEngage settings →
@@ -842,9 +852,10 @@ export default function DashboardPage() {
             <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
               {sortedWorkspaces.map((workspace) => {
                 const active = syncWorkspaceId === workspace.id;
-                const approvedForBot = workspace.bot_id
-                  ? templates.filter((t) => templateMatchesBot(t, workspace.bot_id!) && templateMatchesStatus(t, 'approved')).length
-                  : 0;
+                const inventory = inventoryBot === workspace.bot_id ? rcsInventoryRef.current : allApparelTemplates;
+                const approvedForBot = workspace.bot_id && inventory
+                  ? inventory.filter((t) => templateMatchesBot(t, workspace.bot_id!) && templateMatchesStatus(t, 'approved')).length
+                  : null;
                 return (
                   <button
                     key={workspace.id}
@@ -879,9 +890,9 @@ export default function DashboardPage() {
                       </span>
                       {workspace.bot_id && (
                         <span className={`shrink-0 font-semibold tabular-nums ${
-                          approvedForBot > 0 ? 'text-emerald-700' : 'text-gray-400'
+                          (approvedForBot ?? 0) > 0 ? 'text-emerald-700' : 'text-gray-400'
                         }`}>
-                          {templatesLoading && templates.length === 0 ? '…' : `${approvedForBot.toLocaleString()} ready`}
+                          {approvedForBot === null ? '—' : `${approvedForBot.toLocaleString()} ready`}
                         </span>
                       )}
                     </div>

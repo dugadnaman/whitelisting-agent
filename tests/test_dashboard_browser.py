@@ -64,7 +64,7 @@ def dashboard(dashboard_modules):
              "rejected": 0, "duplicate": 0, "error": None, "source": "live"}
     state = {"rows": rows, "stored_rows": None, "stats": stats, "stored_stats": None,
              "stats_http": 200, "templates_http": 200, "sync": [], "fail": set(), "unconfirmed": {},
-             "paused": False, "pending": [], "inventory_requests": []}
+             "paused": False, "pending": [], "inventory_requests": [], "bot_inventory_http": {}}
 
     def serve(route):
         request = route.request
@@ -82,12 +82,14 @@ def dashboard(dashboard_modules):
         if url.path == "/api/templates":
             search_value = query.get("search", [""])[0].lower()
             status_filter = query.get("status", [""])[0]
+            bot_id = query.get("bot_id", [""])[0]
             source = state["stored_rows"] if query.get("live") == ["false"] else None
             if source is None:
                 source = state["rows"]
             body = [row for row in source if search_value in row["template_name"].lower()
-                    and (not status_filter or row["approval_status"] == status_filter)]
-            status = state["templates_http"]
+                    and (not status_filter or row["approval_status"] == status_filter)
+                    and (not bot_id or row["bot_id"] == bot_id)]
+            status = state["bot_inventory_http"].get(bot_id, state["templates_http"])
             if status != 200:
                 body = {"detail": "Inventory unavailable"}
         elif url.path == "/api/stats":
@@ -415,6 +417,23 @@ def test_rcs_failed_full_inventory_retry_retains_last_good_counts_and_table(dash
     full_reads = flow.state["inventory_requests"][requests_before:]
     assert {path for path, _ in full_reads} == {"/api/stats", "/api/templates"}
     assert all(query.get("live") != ["false"] for _, query in full_reads)
+
+
+def test_apparel_selecting_a_healthy_bot_recovers_from_an_all_bots_failure(dashboard):
+    flow = dashboard
+    flow.state["templates_http"] = 503
+    flow.state["stats_http"] = 503
+    flow.state["stats"] = {"detail": "Inventory unavailable"}
+    flow.state["bot_inventory_http"] = {"bot-one": 200}
+    flow.page.get_by_role("button", name=re.compile(r"^All bots \(")).click()
+    expect(flow.page.get_by_role("button", name="Retry inventory", exact=True)).to_be_enabled(timeout=10000)
+    expect(flow.page.locator("tbody input[type=checkbox]")).to_have_count(0)
+    before = len(flow.state["inventory_requests"])
+    choose_workspace(flow.page, "RB_IN")
+    search(flow, "rcs_winter_18thdec")
+    expect(flow.page.get_by_text("Inventory unavailable", exact=True)).not_to_be_visible()
+    requests = flow.state["inventory_requests"][before:]
+    assert requests and all(path == "/api/templates" and query["bot_id"] == ["bot-one"] for path, query in requests)
 
 
 def test_rcs_new_scope_with_both_inventory_reads_down_has_unknown_not_zero_counts(dashboard):
