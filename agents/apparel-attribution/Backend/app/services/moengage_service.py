@@ -14,6 +14,7 @@ from app.models.report import CampaignMetrics, CampaignRow
 
 APPAREL_ACCOUNT_ID = "678e128849349be3423d6fc6"
 DELIVERY_EVENTS = {"WhatsApp": "MOE_WHATSAPP_DELIVERED", "SMS": "SMS_DELIVERED", "RCS": "MOE_RCS_DELIVERED"}
+_EMAIL_CLICK_EVENT = "MOE_EMAIL_CLICK"
 MAX_SAFE_INTEGER = 2**53 - 1
 
 
@@ -51,18 +52,41 @@ def attribute_types(attributes: dict, name: str) -> list[str]:
     info = attributes.get(name)
     types = info.get("data_types") if isinstance(info, dict) else None
     if not isinstance(types, list) or not types or any(not isinstance(kind, str) for kind in types):
-        raise MoEngageError(f"MoEngage returned invalid metadata for purchase attribute {name}")
+        raise MoEngageError(f"MoEngage returned invalid metadata for attribute {name}")
     return types
 
 
-def behavior_payload(row: CampaignRow, metric: str, sale_attributes: dict, brand_values: dict) -> dict:
+def _email_campaign_name_attribute(attributes: dict) -> str:
+    names = ["campaign_name"] if "campaign_name" in attributes else [
+        name for name, info in attributes.items()
+        if isinstance(info, dict) and info.get("readable_name") == "Campaign Name"
+    ]
+    if len(names) != 1 or "string" not in attribute_types(attributes, names[0]):
+        raise MoEngageError("Email Clicked requires an unambiguous text Campaign Name attribute")
+    return names[0]
+
+
+def behavior_payload(
+    row: CampaignRow, metric: str, sale_attributes: dict, brand_values: dict,
+    *, email_campaign_name_attribute: str | None = None,
+) -> dict:
     """Build an entire-goal-range query without inherited campaign or segment filters."""
     if (row.campaign_type not in {"Online", "Offline", "Overall"}
             or metric not in {"unique_users", "total_revenue"}
             or row.campaign_type == "Overall" and metric != "unique_users"):
         raise MoEngageError("Select a supported purchase type and attribution metric")
-    if row.channel not in DELIVERY_EVENTS or not row.campaign_id.strip():
-        raise MoEngageError("The campaign requires a supported channel and a nonempty readable campaign ID")
+    if row.channel == "Email":
+        if not row.campaign_name.strip():
+            raise MoEngageError("Email attribution requires a nonempty campaign name")
+        if email_campaign_name_attribute is None:
+            raise MoEngageError("Email Clicked has no verified Campaign Name attribute")
+        cohort_event = _EMAIL_CLICK_EVENT
+        campaign_filter = attribute(email_campaign_name_attribute, value=[row.campaign_name.strip()])
+    else:
+        if row.channel not in DELIVERY_EVENTS or not row.campaign_id.strip():
+            raise MoEngageError("The campaign requires a supported channel and a nonempty readable campaign ID")
+        cohort_event = DELIVERY_EVENTS[row.channel]
+        campaign_filter = attribute("moe_campaign_id", value=[row.campaign_id])
     if row.end_date < row.start_date:
         raise MoEngageError("The goal range ends before it starts")
     filters = []
@@ -111,10 +135,10 @@ def behavior_payload(row: CampaignRow, metric: str, sale_attributes: dict, brand
             "c_at_act_seg_v2": {"included_filters": {"filter_operator": "and", "filters": []}},
         }], "split_by": [], "aggregation": aggregation}],
         "segmentation": [{"filters": {"included_filters": {"filter_operator": "and", "filters": [{
-            "action_name": DELIVERY_EVENTS[row.channel], "executed": True, "filter_type": "actions",
+            "action_name": cohort_event, "executed": True, "filter_type": "actions",
             "execution": {"count": 1, "type": "atleast"},
             "primary_time_range": {"type": "inTheLast", "value": 120, "value_type": "relative_past", "period_unit": "days"},
-            "attributes": {"filter_operator": "and", "filters": [attribute("moe_campaign_id", value=[row.campaign_id])]},
+            "attributes": {"filter_operator": "and", "filters": [campaign_filter]},
         }]}}}],
         "timerange": {"start": start, "end": end, "startDate": start, "endDate": end,
                       "label": "Custom Range", "dt_label": "custom", "value": (row.end_date - row.start_date).days},
@@ -252,8 +276,21 @@ class MoEngageService:
             raise MoEngageError("MoEngage workspace identity did not match the selected Apparel brand")
         return app
 
-    async def _query(self, client, row: CampaignRow, metric: str, attributes: dict) -> float:
-        payload = behavior_payload(row, metric, attributes, self.settings.moengage_ui_config.get("agipl_attribution_brand_values", {}))
+    async def _event_attributes(self, client, event: str) -> dict:
+        metadata = await self._request(client, "POST", "/v1/segmentation/metadata/user-event-attrs", json={
+            "action": event, "exclude_array_datatypes": False, "exclude_object_types": False, "include_meta_fields": True})
+        attributes = metadata.get("attributes")
+        if not isinstance(attributes, dict):
+            raise MoEngageError(f"MoEngage returned invalid attribute metadata for {event}")
+        return attributes
+
+    async def _query(
+        self, client, row: CampaignRow, metric: str, attributes: dict, email_campaign_name_attribute: str | None,
+    ) -> float:
+        payload = behavior_payload(
+            row, metric, attributes, self.settings.moengage_ui_config.get("agipl_attribution_brand_values", {}),
+            email_campaign_name_attribute=email_campaign_name_attribute,
+        )
         submitted = await self._request(client, "POST", "/api/analytics/v4/behavior", json=payload)
         query_id = submitted.get("request_id")
         if not isinstance(query_id, str) or not re.fullmatch(r"[a-fA-F0-9]{24}", query_id):
@@ -275,15 +312,15 @@ class MoEngageService:
             raise MoEngageError("Crocs is offline-only; correct Online source rows to Offline or Overall before running")
         async with self._client() as client:
             await self._activate(client, row)
-            metadata = await self._request(client, "POST", "/v1/segmentation/metadata/user-event-attrs", json={
-                "action": "Sale_Array", "exclude_array_datatypes": False, "exclude_object_types": False, "include_meta_fields": True})
-            attributes = metadata.get("attributes")
-            if not isinstance(attributes, dict):
-                raise MoEngageError("MoEngage returned invalid purchase attribute metadata")
+            attributes = await self._event_attributes(client, "Sale_Array")
+            email_campaign_name_attribute = (
+                _email_campaign_name_attribute(await self._event_attributes(client, _EMAIL_CLICK_EVENT))
+                if row.channel == "Email" else None
+            )
             async def typed(kind):
                 query_row = replace(row, campaign_type=kind)
-                users = await self._query(client, query_row, "unique_users", attributes)
-                revenue = await self._query(client, query_row, "total_revenue", attributes)
+                users = await self._query(client, query_row, "unique_users", attributes, email_campaign_name_attribute)
+                revenue = await self._query(client, query_row, "total_revenue", attributes, email_campaign_name_attribute)
                 return self._typed_metrics(kind, users, revenue)
             try:
                 if row.campaign_type == "Overall":
@@ -291,7 +328,7 @@ class MoEngageService:
                         offline = await typed("Offline")
                         return self._combine_metrics(self._typed_metrics("Online", 0, 0), offline, offline.unique_users)
                     online, offline = await typed("Online"), await typed("Offline")
-                    unique_users = await self._query(client, row, "unique_users", attributes)
+                    unique_users = await self._query(client, row, "unique_users", attributes, email_campaign_name_attribute)
                     return self._combine_metrics(online, offline, unique_users)
                 return await typed(row.campaign_type)
             except TimeoutError:

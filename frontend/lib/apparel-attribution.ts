@@ -3,8 +3,8 @@ import type { AuthUser } from './api';
 
 const PREFIX = '/api/apparel/attribution';
 
-export type AttributionChannel = 'WhatsApp' | 'SMS' | 'RCS';
-export const ATTRIBUTION_CHANNELS: AttributionChannel[] = ['WhatsApp', 'SMS', 'RCS'];
+export const ATTRIBUTION_CHANNELS = ['WhatsApp', 'SMS', 'RCS', 'Email'] as const;
+export type AttributionChannel = typeof ATTRIBUTION_CHANNELS[number];
 
 export function canUseApparelAttribution(user: AuthUser | null, account: string): boolean {
   return account === 'apparel' && Boolean(user && (

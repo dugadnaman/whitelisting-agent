@@ -34,6 +34,7 @@ class HttpAttributionTests(unittest.TestCase):
         self.account = self.profile_account = APPAREL_ACCOUNT_ID
         self.attributes = {"Txn_Channel": {"data_types": ["string"]}, "Order_Net_Val": {"data_types": ["double"]},
                            "Brand_PM": {"data_types": ["array_string"]}, "Txn_Brand": {"data_types": ["string"]}}
+        self.email_attributes = {"campaign_name": {"data_types": ["string"], "readable_name": "Campaign Name"}}
         self.state, self.failure = "SUCCESSFUL", None
         self.settings = Settings()
 
@@ -50,7 +51,8 @@ class HttpAttributionTests(unittest.TestCase):
         elif path == "/getLoggedInUserData":
             data = {"data": {"account_id": self.profile_account, "dbName": "VS_IN"}}
         elif path.endswith("/user-event-attrs"):
-            data = {"attributes": self.attributes}
+            event = json.loads(request.content)["action"]
+            data = {"attributes": {"Sale_Array": self.attributes, "MOE_EMAIL_CLICK": self.email_attributes}[event]}
         elif path.endswith("/behavior"):
             self.payloads.append(json.loads(request.content))
             data = {"request_id": "b" * 24}
@@ -107,6 +109,35 @@ class HttpAttributionTests(unittest.TestCase):
             ):
                 with self.subTest(channel=channel, kind=kind):
                     self.assertEqual(asyncio.run(self.service().fetch_metrics(replace(self.row, channel=channel, campaign_type=kind))), expected)
+
+    def test_email_counts_purchases_from_the_named_click_cohort(self):
+        row = replace(self.row, channel="Email", campaign_id="", campaign_name="Example Email")
+        metrics = asyncio.run(self.service().fetch_metrics(row))
+        self.assertEqual(metrics, CampaignMetrics(7, 44424, 7, None, 44424, None))
+        users, revenue = self.payloads
+        for payload in self.payloads:
+            cohort = payload["segmentation"][0]["filters"]["included_filters"]["filters"][0]
+            self.assertEqual(cohort["action_name"], "MOE_EMAIL_CLICK")
+            self.assertEqual(cohort["execution"], {"count": 1, "type": "atleast"})
+            self.assertEqual((cohort["primary_time_range"]["value"], cohort["primary_time_range"]["period_unit"]), (120, "days"))
+            [name_filter] = cohort["attributes"]["filters"]
+            self.assertEqual((name_filter["name"], name_filter["operator"], name_filter["value"], name_filter["case_sensitive"]),
+                             ("campaign_name", "in", ["Example Email"], False))
+            purchase = payload["events"][0]["actions"][0]["c_at_trigger_seg_v2"]["included_filters"]["filters"][0]
+            self.assertEqual(purchase["action_name"], "Sale_Array")
+            [purchase_filter] = purchase["attributes"]["filters"]
+            self.assertEqual((purchase_filter["name"], purchase_filter["operator"], purchase_filter["negate"]),
+                             ("Txn_Channel", "exists", False))
+            self.assertEqual(payload["timerange"]["end"], "2026-10-04 23:59:59")
+        self.assertEqual(users["analysis_type"], "users")
+        aggregation = revenue["events"][0]["aggregation"]
+        self.assertEqual((aggregation["operation"], aggregation["attr"]["column_name"]), ("sum", "Order_Net_Val"))
+
+    def test_email_rejects_missing_campaign_name_attribute_before_submitting(self):
+        self.email_attributes = {"moe_campaign_id": {"data_types": ["string"]}}
+        with self.assertRaisesRegex(MoEngageError, "Campaign Name"):
+            asyncio.run(self.service().fetch_metrics(replace(self.row, channel="Email")))
+        self.assertEqual(self.payloads, [])
 
     def test_entire_period_respects_single_day_goal_boundaries(self):
         for day, users, revenue in ((3, 2, 8998), (4, 7, 35426)):

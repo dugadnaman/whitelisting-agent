@@ -418,6 +418,41 @@ class WorkerRegressionTests(unittest.TestCase):
             self.assertIn(",7,5,2,450,300,150,", response.text)
         asyncio.run(scenario())
 
+    def test_email_preview_and_job_use_name_without_requiring_campaign_id(self):
+        self.worksheet.sheet.append(["02/08/2026", " email ", "Aldo", "August Email", "Online", "2 - 3 Aug", ""])
+        self.worksheet.sheet.append(["02/08/2026", "Email", "Aldo", "", "Online", "2 - 3 Aug", ""])
+        self.worksheet.sheet.append(["02/08/2026", "SMS", "Aldo", "Missing ID", "Online", "2 - 3 Aug", ""])
+        sent = date(2026, 8, 2)
+
+        async def scenario():
+            preview = await routes.preview_google_sheet_campaigns(
+                "connection", brands=["Aldo"], channels=["Email"], sent_date=sent,
+                sent_date_from=None, sent_date_to=None, limit=100, service=self.service,
+            )
+            self.assertEqual(preview.row_count, 1)
+            self.assertEqual((preview.preview[0]["campaign_name"], preview.preview[0]["date_range"]),
+                             ("August Email", "2026-08-02 → 2026-08-03"))
+            self.assertEqual(preview.warnings, [
+                "Row 5: blank required cell(s): Campaign Name",
+                "Row 6: blank required cell(s): Campaign ID",
+            ])
+            self.service.moengage.ensure_authenticated = AsyncMock()
+            fetch = AsyncMock(return_value=CampaignMetrics(3, 200, online_unique_users=3, online_revenue=200))
+            self.service.moengage.fetch_metrics = fetch
+            started = await routes.start_job(StartJobRequest(
+                sheet_connection_id="connection", brands=["Aldo"],
+                channels=["WhatsApp", "SMS", "RCS", "Email"], sent_date=sent,
+            ), self.service)
+            await self.service.tasks[started.job_id]
+            fetch.assert_awaited_once()
+            [row] = fetch.call_args.args
+            self.assertEqual((row.channel, row.campaign_name, row.campaign_id), ("Email", "August Email", ""))
+            self.assertEqual(self.service.jobs[started.job_id].results[0].status, "success")
+            self.assertEqual([self.worksheet.sheet.cell(4, column).value for column in range(8, 14)],
+                             [3, 3, None, 200, 200, None])
+            self.assertEqual(self.worksheet.sheet["H2"].value, 7)
+        asyncio.run(scenario())
+
     def test_month_boundaries_currency_and_finance_policy_remain_repaired(self):
         self.assertEqual(parse_tracking_range("31 - 1 Feb", date(2026, 1, 31)), (date(2026, 1, 31), date(2026, 2, 1)))
         self.assertEqual(parse_tracking_range("31 - 1 Jan", date(2025, 12, 31)), (date(2025, 12, 31), date(2026, 1, 1)))

@@ -21,7 +21,7 @@ def normalize_choice(value: object) -> str:
 
 def normalize_channel(value: object) -> str:
     channel = normalize_choice(value)
-    aliases = {"whatsapp": "WhatsApp", "sms": "SMS", "rcs": "RCS"}
+    aliases = {"whatsapp": "WhatsApp", "sms": "SMS", "rcs": "RCS", "email": "Email"}
     if channel not in aliases:
         raise ValueError(f"Unsupported channel: {value!r}")
     return aliases[channel]

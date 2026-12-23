@@ -23,7 +23,7 @@ class StartJobRequest(BaseModel):
     overwrite_existing: bool = False
     row_limit: int | None = Field(default=None, ge=1, le=10000)
     brands: list[str] = Field(min_length=1, max_length=50)
-    channels: list[Literal["WhatsApp", "SMS", "RCS"]] = Field(min_length=1, max_length=3)
+    channels: list[Literal["WhatsApp", "SMS", "RCS", "Email"]] = Field(min_length=1, max_length=4)
     sent_date: date | None = None
     sent_date_from: date | None = None
     sent_date_to: date | None = None

@@ -264,7 +264,8 @@ class GoogleSheetService:
                     # requested weekly problem window.
                     warning_in_scope = False
             blank_headers = [
-                header for header, value in input_values.items() if not value
+                header for header, value in input_values.items()
+                if not value and (header != "Campaign ID" or input_values["Channel"].casefold() != "email")
             ]
             if blank_headers:
                 if warning_in_scope:

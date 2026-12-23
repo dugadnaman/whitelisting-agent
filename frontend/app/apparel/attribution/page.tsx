@@ -605,7 +605,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">1</span>
                 <div>
                   <h2 id="selection-heading" className="text-base font-medium text-gray-900">Select campaigns</h2>
-                  <p className="text-xs text-gray-500">Filter by channel, brand, and campaign sent date. Each row keeps its own goal window.</p>
+                  <p className="text-xs text-gray-500">Filter by channel, brand, and campaign sent date. Each row keeps its own goal window. Email matches clicks by campaign name; other channels match delivery by ID.</p>
                 </div>
               </div>
               {hasFilterChanges && (
