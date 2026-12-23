@@ -846,7 +846,7 @@ export async function fetchActivityStats(): Promise<ActivityStats> {
 }
 
 export function getSampleCsvUrl(channel: Channel = "whatsapp"): string {
-  return getApiUrl(`/api/sample-csv?channel=${channel}`);
+  return `/samples/${channel}_templates_sample.csv`;
 }
 
 export type SmsBriefSource = {

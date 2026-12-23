@@ -1,4 +1,6 @@
 """Offline draft review and timer readback never invoke provider catalogs."""
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -45,6 +47,28 @@ def test_offline_upload_preserves_copy_source_and_unverified_state(no_provider, 
     assert row["submission_ready"] is False
     assert row["already_exists_on_waba"] is None
     assert row["exists_on_waba"] is None
+
+
+@pytest.mark.parametrize(("account", "channel"), [
+    ("bajaj", "whatsapp"), ("tcl_promo", "whatsapp"), ("bajaj", "rcs"), ("tcl_promo", "rcs"), ("tata", "sms"),
+])
+def test_website_sample_csv_previews_in_supported_destination(no_provider, provision_user, account, channel):
+    _, headers = provision_user("tata" if account == "tcl_promo" else account)
+    sample = Path(__file__).resolve().parents[1] / "frontend" / "public" / "samples" / f"{channel}_templates_sample.csv"
+    response = TestClient(api.app, headers=headers).post(
+        "/api/preview",
+        params={"account": account, "channel": channel, "verify_inventory": False},
+        files={"file": (sample.name, sample.read_bytes(), "text/csv")},
+    )
+    assert response.status_code == 200, response.text
+    row, = response.json()
+    assert row["template_name"] == ("sample_order_update" if channel == "sms" else "att_sample_order_update")
+    if channel == "sms":
+        assert row["sms_dlt"]["text"] == "Your order is being prepared."
+    elif channel == "rcs":
+        assert row["text_message"] == "Your order is being prepared."
+    else:
+        assert row["components"][0]["text"] == "Your order is being prepared."
 
 
 def test_offline_sms_draft_review_keeps_manual_fields_and_provenance(no_provider, provision_user):

@@ -38,7 +38,7 @@ def test_auth_database_outage_never_falls_back_to_sqlite(client, provision_user,
         assert connect.call_count == 4
 
 
-@pytest.mark.parametrize("path", ["/api/activity/stats", "/api/sample-csv", "/api/users", "/api/work-management/projects", "/api/nonexistent"])
+@pytest.mark.parametrize("path", ["/api/activity/stats", "/api/users", "/api/work-management/projects", "/api/nonexistent"])
 def test_global_api_guard_covers_legacy_handlers(client, path):
     assert client.get(path).status_code == 401
     assert client.get(path, headers={"Authorization": "Bearer invalid", "X-User": "admin@example.com"}).status_code == 401

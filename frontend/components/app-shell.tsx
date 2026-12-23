@@ -91,7 +91,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         ) : (
           <div className="flex flex-col min-h-screen">
             <div key={scopeKey} className="workspace-content p-4 pb-24 sm:p-6 sm:pb-20 xl:p-8 xl:pb-20 flex-1 min-w-0">
-              <ConnectionWorkflow key={pathname} enabled={pathname === '/submit' || pathname === '/briefs'}>{children}</ConnectionWorkflow>
+              <ConnectionWorkflow key={pathname} enabled={pathname === '/submit' || pathname === '/briefs'} showUploadSample={pathname === '/submit'}>{children}</ConnectionWorkflow>
             </div>
           </div>
         )}

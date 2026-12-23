@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { canAccessAccount, checkConnection, getAuthToken } from '@/lib/api';
+import { canAccessAccount, checkConnection, getAuthToken, getSampleCsvUrl } from '@/lib/api';
 import type { Channel } from '@/lib/api';
 import { useApp } from '@/lib/context';
 import { destinationLabel } from '@/lib/destination';
@@ -23,7 +23,9 @@ export function useWhitelistingConnection(): Connection {
   return connection;
 }
 
-export default function ConnectionWorkflow({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+export default function ConnectionWorkflow({ enabled, showUploadSample, children }: {
+  enabled: boolean; showUploadSample?: boolean; children: ReactNode;
+}) {
   const { account, channel, currentUser, getAccountLabel } = useApp();
   const label = destinationLabel(account, channel, getAccountLabel(account));
   const [check, setCheck] = useState<Check>({ state: 'checking', message: 'Checking the selected provider connection…' });
@@ -158,6 +160,7 @@ export default function ConnectionWorkflow({ enabled, children }: { enabled: boo
           {status}
           {actions}
           <p className="connection-footnote">Setup opens in a separate window. Nothing is submitted when you connect.</p>
+          {showUploadSample && <a href={getSampleCsvUrl(channel)} download className="workspace-button mt-3">Download sample CSV</a>}
         </div>
         <figure className="connection-illustration">
           <div className="connection-illustration-heading"><span>THE PATH TO WHITELISTING</span><span>01 — 03</span></div>

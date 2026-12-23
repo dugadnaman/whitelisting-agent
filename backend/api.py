@@ -3479,33 +3479,6 @@ def test_credentials(
     return _test_whatsapp_channel(acc, acc_name, prefix, is_tata, is_bajaj, creds, w_id_key, w_tok_key)
 
 
-@app.get("/api/sample-csv")
-def get_sample_csv(channel: str = Query("whatsapp")):
-    chan = channel.lower()
-    if chan == "sms":
-        return PlainTextResponse(
-            "template_name,text,template_type,category_id,header_id,header,message_type,sample_message\n"
-            "example_sms,Your application is being processed.,1,,,,1,Your application is being processed.\n",
-            headers={"Content-Disposition": 'attachment; filename="sms_dlt_templates_sample.csv"'},
-            media_type="text/csv",
-        )
-    elif chan == "rcs":
-        candidates = [Path("samples/rcs_templates_sample.csv"), Path("rcs_templates_sample.csv")]
-        filename = "rcs_templates_sample.csv"
-    else:
-        candidates = [Path("samples/templates_sample.csv"), Path("templates_sample.csv")]
-        filename = "whatsapp_templates_sample.csv"
-
-    for sample_path in candidates:
-        if sample_path.exists():
-            return FileResponse(
-                str(sample_path),
-                media_type="text/csv",
-                filename=filename,
-            )
-    return PlainTextResponse("template_name,body\nexample_1,Sample message text\n")
-
-
 @app.get("/api/activity")
 def get_activity_logs(
     user: str = Query("all"),

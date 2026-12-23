@@ -1,0 +1,2 @@
+template_name,type,body,card_title,media_url,button_type,button_text,button_url,button_phone,category
+att_sample_order_update,text,Your order is being prepared.,,,,,,,TRANSACTIONAL
