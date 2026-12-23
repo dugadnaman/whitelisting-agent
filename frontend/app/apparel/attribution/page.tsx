@@ -107,7 +107,8 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
   const [connection, setConnection] = useState<SheetConnection | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('run');
   const [attemptedPreview, setAttemptedPreview] = useState(false);
-  const [brands, setBrands] = useTabState<string[]>('attr_brands', []);
+  // Null uses the default brands; an empty array is an explicit selection.
+  const [savedBrands, setSavedBrands] = useTabState<string[] | null>('attr_brands', null);
   const [channels, setChannels] = useTabState<AttributionChannel[]>('attr_channels', []);
   const [dateFrom, setDateFrom] = useTabState<string>('attr_date_from', '');
   const [dateTo, setDateTo] = useTabState<string>('attr_date_to', '');
@@ -177,7 +178,6 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
           if (live.current) {
             connectionRef.current = connValue;
             setConnection(connValue);
-            setBrands((old) => (old.length ? old.filter((brand) => connValue.brands.includes(brand)) : connValue.brands.filter((brand) => brand.toLowerCase() !== 'agipl')));
           }
         } catch (err) {
           errors.google = `Could not connect the approved sheet: ${err instanceof Error ? err.message : String(err)}`;
@@ -211,7 +211,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
     const confirmed = !errors.health && !errors.google && !errors.session && !errors.jobs && (!isAdmin || !errors.setup);
     if (confirmed) setRequiresRefresh(false);
     return confirmed;
-  }, [isAdmin, selectJob, setBrands]);
+  }, [isAdmin, selectJob]);
 
   useEffect(() => {
     live.current = true;
@@ -332,6 +332,17 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
   }
 
   const supportedBrands = health?.configured_brands || [];
+  const supportedSheetBrands = connection?.brands.filter((value) =>
+    supportedBrands.some((brand) => brand.toLowerCase() === value.toLowerCase())
+  ) ?? [];
+  const brands = savedBrands === null
+    ? supportedSheetBrands.filter((brand) => brand.toLowerCase() !== 'agipl')
+    : savedBrands.filter((brand) => supportedSheetBrands.includes(brand));
+  useEffect(() => {
+    if (connection && health && savedBrands && brands.length !== savedBrands.length) {
+      setSavedBrands(brands);
+    }
+  }, [connection, health, savedBrands, brands, setSavedBrands]);
   const targetBrands = supportedBrands.filter((brand) => brand.toLowerCase() !== 'agipl');
   const hasAgipl = brands.some((brand) => brand.toLowerCase() === 'agipl');
   const selection: AttributionSelection = {
@@ -346,8 +357,8 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
   const selectionErrors: string[] = [];
   if (!connection) selectionErrors.push('Reconnect the approved Google Sheet first.');
   if (!channels.length) selectionErrors.push('Select at least one channel.');
-  if (!brands.length) selectionErrors.push('Select at least one brand.');
-  if (brands.some((brand) => !supportedBrands.some((supported) => supported.toLowerCase() === brand.toLowerCase()))) selectionErrors.push('A selected brand has no configured MoEngage report; ask an Apparel admin to configure it.');
+  if (connection && health && !supportedSheetBrands.length) selectionErrors.push('No brands in the approved sheet have configured MoEngage reports. Ask an Apparel admin to configure them.');
+  else if (!brands.length) selectionErrors.push('Select at least one brand.');
   if (!dateFrom || !dateTo) selectionErrors.push('Choose both From and To sent dates.');
   else if (dateFrom > dateTo) selectionErrors.push('The To date must be on or after the From date.');
   else if ((Date.parse(dateTo) - Date.parse(dateFrom)) / 86400000 > 366) selectionErrors.push('Choose a date range of at most 366 days.');
@@ -357,7 +368,6 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
   const locked = loading || Boolean(pending || pollingId || requiresRefresh || resourceErrors.jobs);
   const ready = Boolean(health && health.moengage_mode === 'api' && google?.configured && session?.status === 'connected' && !resourceErrors.health && !resourceErrors.google && !resourceErrors.session);
   const approvedUrl = google?.spreadsheet_url && /^https:\/\/docs\.google\.com\/spreadsheets\//i.test(google.spreadsheet_url) ? google.spreadsheet_url : null;
-  const supportedSheetBrands = connection ? connection.brands.filter((value) => supportedBrands.some((b) => b.toLowerCase() === value.toLowerCase())) : [];
   const allChannelsSelected = ATTRIBUTION_CHANNELS.every((c) => channels.includes(c));
   const allSupportedBrandsSelected = supportedSheetBrands.length > 0 && supportedSheetBrands.every((b) => brands.includes(b));
 
@@ -369,7 +379,6 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
       if (!live.current) return;
       connectionRef.current = value;
       setConnection(value);
-      setBrands((old) => (old.length ? old.filter((brand) => value.brands.includes(brand)) : value.brands.filter((brand) => brand.toLowerCase() !== 'agipl')));
       setNotice(`Connected to ${value.spreadsheet_title} / ${value.worksheet_title}.`);
     });
   }
@@ -441,14 +450,14 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
       setSetupUrl(value.spreadsheet_url);
       setSetupWorksheet(value.worksheet_name);
       setReportJson(JSON.stringify(value.ui_config, null, 2));
-      setConnection(null); connectionRef.current = null; setPreview(null); setBrands([]); setAgiplTarget('');
+      setConnection(null); connectionRef.current = null; setPreview(null); setSavedBrands(null); setAgiplTarget('');
       setNotice('Setup saved. Reconnect the sheet and preview before running.');
       await refreshDashboard();
     });
   }
 
   function resetFilters() {
-    setBrands(supportedSheetBrands.filter((brand) => brand.toLowerCase() !== 'agipl'));
+    setSavedBrands(null);
     setChannels([]);
     setDateFrom('');
     setDateTo('');
@@ -647,7 +656,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                     <button
                       type="button"
                       className="text-xs font-medium text-brand-600 hover:underline disabled:opacity-50"
-                      onClick={() => setBrands(allSupportedBrandsSelected ? [] : [...supportedSheetBrands])}
+                      onClick={() => setSavedBrands(allSupportedBrandsSelected ? [] : supportedSheetBrands)}
                     >
                       {allSupportedBrandsSelected ? 'Clear' : 'Select all'}
                     </button>
@@ -656,7 +665,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                 {connection ? (
                   <div className="flex flex-wrap gap-2">
                     {connection.brands.map((value) => {
-                      const supported = supportedBrands.some((brand) => brand.toLowerCase() === value.toLowerCase());
+                      const supported = supportedSheetBrands.includes(value);
                       const active = brands.includes(value);
                       return (
                         <button
@@ -664,7 +673,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                           type="button"
                           disabled={!supported}
                           aria-pressed={active}
-                          onClick={() => setBrands((old) => old.includes(value) ? old.filter((item) => item !== value) : [...old, value])}
+                          onClick={() => setSavedBrands(active ? brands.filter((item) => item !== value) : [...brands, value])}
                           className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                             !supported
                               ? 'border-gray-200 bg-gray-50 text-gray-400'
