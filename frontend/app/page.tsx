@@ -445,9 +445,10 @@ export default function DashboardPage() {
     templatesFlightsRef.current.add(flight);
     try {
       if (live) setTemplatesLoading(true);
-      const params: { status?: string; search?: string } = {};
+      const params: { search?: string; botId?: string } = {};
       if (inventorySearch) params.search = inventorySearch;
-      const data = await fetchTemplates({ account, channel, ...params, live, botId: inventoryBot });
+      if (inventoryBot) params.botId = inventoryBot;
+      const data = await fetchTemplates({ account, channel, ...params, live });
       if (requestVersion !== requestVersionRef.current || query !== templatesQueryRef.current) return;
       setTemplates(previous => live ? data : mergeStoredTemplates(previous, data));
       if (channel === 'rcs') {
