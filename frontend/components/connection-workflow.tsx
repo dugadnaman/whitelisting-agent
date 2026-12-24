@@ -95,9 +95,8 @@ export default function ConnectionWorkflow({ enabled, showUploadSample, children
   useEffect(() => {
     if (!enabled) return;
     const onFocus = () => {
-      void verify(false).then((ready) => {
-        if (ready === false && active.current && enteredRef.current) setRecovering(true);
-      });
+      // A background check can update the banner, but must not take focus from the draft.
+      if (!popup.current) void verify(false);
     };
     const onMessage = (event: MessageEvent) => {
       if (event.origin === window.location.origin && event.source === popup.current &&
@@ -209,6 +208,7 @@ export function FocusedConnectionSetup({ account, channel }: { account: string; 
   const verify = useCallback(async () => {
     if (!authorized || busy.current) return;
     busy.current = true;
+    setMessage('Verifying the saved connection. You can keep editing in the original window.');
     invalidateConnectionChecks();
     try {
       const result = await checkConnection(account, channel);

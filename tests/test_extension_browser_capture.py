@@ -640,6 +640,48 @@ def test_whatsapp_complete_request_capture_is_scoped_and_backend_validated(scope
     assert all(secret not in json.dumps(status) for secret in (flow.token, "wa-session"))
 
 
+def test_slow_whatsapp_capture_outlives_old_deadline_and_preserves_pending_on_timeout(scoped_browser):
+    flow = scoped_browser
+    flow.pair("tcl_promo")
+    worker = flow.context.service_workers[0]
+    worker.evaluate("""() => {
+        let deadline, controller;
+        AbortSignal.timeout = ms => {
+            deadline = ms;
+            controller = new AbortController();
+            return controller.signal;
+        };
+        self.advanceSyncClock = ms => {
+            if (ms >= deadline) controller.abort(new DOMException('Timed out', 'TimeoutError'));
+        };
+    }""")
+
+    gate = threading.Event()
+    flow.state["validation_gate"] = gate
+    started = flow.state["validation_started"] = threading.Event()
+    try:
+        assert flow.capture_wa() == 200
+        assert started.wait(5)
+        worker.evaluate("advanceSyncClock(22000)")
+        gate.set()
+        accepted = flow.wait_status("tcl_promo", pending=False, syncing=False, error=None)
+        assert accepted["last_synced_at"] is not None
+        assert len(flow.state["sync"]) == 1
+
+        gate.clear()
+        started.clear()
+        assert flow.capture_wa() == 200
+        assert started.wait(5)
+        worker.evaluate("advanceSyncClock(30000)")
+        pending = flow.wait_status("tcl_promo", pending=True, syncing=False, error="sync_timeout")
+        assert pending["last_synced_at"] == accepted["last_synced_at"]
+        assert pending["paired"]
+        assert len(flow.state["sync"]) == 2
+    finally:
+        gate.set()
+        flow.state["validation_gate"] = None
+
+
 def test_offline_retry_revocation_and_disconnect_preserve_last_good_session(scoped_browser):
     flow = scoped_browser
     from playwright.sync_api import expect

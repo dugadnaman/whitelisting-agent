@@ -753,7 +753,10 @@ export async function checkConnection(account: Account, channel: Channel): Promi
   const qs = new URLSearchParams({ account, channel });
   const response = await fetchWithRetry(getApiUrl(`/api/connection-check?${qs}`), {
     method: "GET", cache: "no-store",
-  }, 0, 800, 20000);
+  }, 0); // Leave room for the hosted agent to wake and run the read-only provider probe.
+  if ([502, 503, 504].includes(response.status)) {
+    throw new Error("The agent did not answer the connection check. Retry without signing back in to the provider.");
+  }
   if (!response.ok) throw new Error(await getErrorMessage(response));
   return response.json();
 }

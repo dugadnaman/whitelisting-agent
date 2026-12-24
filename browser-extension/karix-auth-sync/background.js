@@ -25,6 +25,7 @@ const ERROR_MESSAGES = {
   capture_invalid: 'The matching request had incomplete, conflicting, or oversized authentication. Reload this exact target’s inventory in the already logged-in portal. Limits: bearer/refresh 16000, session 1000, user 300, cookie 32000, bot 200 characters.',
   inventory_failed: 'The inventory request did not complete with a fresh successful response. Check the portal connection and reload this exact target’s inventory; sign in only if the portal session itself has expired.',
   network_error: 'Could not reach the agent. Check your connection and retry the captured session.',
+  sync_timeout: 'The agent took too long to confirm sync. Check the saved connection in Settings or retry sync without signing in again.',
   request_failed: 'The agent could not complete this request. Retry for this exact target or ask your administrator to check the service.',
 };
 function failure(code) { return Object.assign(new Error(ERROR_MESSAGES[code]), {code}); }
@@ -153,6 +154,9 @@ function mutate(work) {
   return operation;
 }
 async function api(path, {method = 'POST', body, device} = {}) {
+  const syncing = path === 'sync';
+  // Sync includes a provider probe. Still leave headroom before Chrome's 30s worker fetch limit.
+  const signal = AbortSignal.timeout(syncing ? 28000 : 20000);
   let response;
   try {
     response = await fetch(`${AGENT_ORIGIN}/api/karix-extension/${path}`, {
@@ -162,9 +166,11 @@ async function api(path, {method = 'POST', body, device} = {}) {
         ...(device ? {Authorization: `Bearer ${device.deviceToken}`} : {}),
       },
       ...(body === undefined ? {} : {body: JSON.stringify(body)}),
-      signal: AbortSignal.timeout(20000),
+      signal,
     });
-  } catch { throw failure('network_error'); }
+  } catch {
+    throw failure(syncing && signal.aborted ? 'sync_timeout' : 'network_error');
+  }
   // Inspect only allowlisted codes; never forward provider bodies or Pydantic inputs.
   if (!response.ok) {
     if (response.status === 401) throw failure('device_expired');
@@ -180,6 +186,7 @@ async function api(path, {method = 'POST', body, device} = {}) {
     throw failure('request_failed');
   }
   try { return await response.json(); } catch {
+    if (syncing && signal.aborted) throw failure('sync_timeout');
     throw new Error('The agent returned an unreadable response. Retry.');
   }
 }

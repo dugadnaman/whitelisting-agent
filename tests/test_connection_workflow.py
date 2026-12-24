@@ -186,6 +186,28 @@ def test_network_failure_is_not_reported_as_disconnected(flow):
     expect(flow.get_by_label("Template copy")).to_have_value("Original copy")
 
 
+def test_timed_out_focus_check_does_not_block_editing(flow):
+    connect(flow)
+    copy = flow.get_by_label("Template copy")
+    copy.fill("Edited before timeout")
+    flow.evaluate("""() => {
+        window.clockOffset += 20_001;
+        window.checkError = 'Agent request timed out';
+        window.dispatchEvent(new Event('focus'));
+    }""")
+    expect(flow.get_by_role("region", name="Provider connection")).to_contain_text("Connection needs verification")
+    expect(flow.get_by_role("dialog")).not_to_be_visible()
+    expect(copy).to_have_value("Edited before timeout")
+    copy.fill("Still editable")
+    flow.get_by_role("button", name="Confirm whitelist", exact=True).click()
+    expect(flow.get_by_role("dialog")).to_contain_text("Agent request timed out")
+    assert flow.evaluate("window.submissions") == 0
+    flow.evaluate("window.checkError = null")
+    flow.get_by_role("button", name="Retry connection check", exact=True).click()
+    expect(copy).to_have_value("Still editable")
+    assert flow.evaluate("window.submissions") == 0
+
+
 def test_late_old_scope_check_cannot_unlock_new_destination(flow):
     connect(flow)
     flow.evaluate("window.defer = true")

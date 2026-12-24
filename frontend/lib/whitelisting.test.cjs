@@ -114,6 +114,19 @@ test('edited file preview and submit carry identical source patches and bytes wi
   assert.equal(calls[2].url.searchParams.get('fix_grammar'), 'false');
 });
 
+test('a waking agent can verify the connection after the old 20-second cutoff', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let finish;
+  const api = apiFor((_url, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    finish = () => resolve(json({ ok: true, message: 'Scoped connection verified' }));
+  }));
+  const result = api.checkConnection('tcl_promo', 'whatsapp');
+  t.mock.timers.tick(22_000);
+  finish();
+  assert.equal((await result).ok, true);
+});
+
 test('connection verification reads saved credentials without a POST body or submission', async () => {
   const calls = [];
   const api = apiFor(async (url, options) => {

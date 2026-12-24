@@ -39,6 +39,7 @@ const SYNC_ERRORS: Record<string, string> = {
   capture_invalid: 'The matching request had incomplete, conflicting, or oversized authentication. Reload this exact target’s inventory in the already logged-in portal. Supported lengths: bearer/refresh 16000, session 1000, user 300, cookie 32000, bot 200 characters.',
   inventory_failed: 'The inventory request was not a fresh successful response. Check the portal connection and reload this exact target’s inventory. Sign in only if the portal session itself has expired.',
   network_error: 'Could not reach the agent. Check your connection and retry the captured session.',
+  sync_timeout: 'The agent took too long to confirm sync. This does not mean your Karix login expired. Verify the saved connection or retry sync without signing in again.',
   request_failed: 'Auth Sync could not complete this request. Retry for this exact target or ask your administrator to check the service.',
 };
 function syncError(code: unknown): string {
@@ -85,7 +86,7 @@ async function request(path: string, signal: AbortSignal, method = 'GET', body?:
   const response = await fetchWithRetry(getApiUrl(`/api/karix-extension/${path}`), {
     method, signal, redirect: 'error', credentials: 'omit', cache: 'no-store',
     ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
-  }, 0, 800, 20000);
+  }, 0);
   if (!response.ok) {
     if (response.status === 401) throw new Error('Your agent sign-in expired or is unavailable. Sign in to the agent again; this is separate from the provider portal and extension pairing.');
     if (response.status === 403) throw new Error(syncError('scope_denied'));
@@ -390,7 +391,7 @@ export default function KarixAuthSync({ account, integration, onSessionChanged }
   const invalid = !statusError && status?.validation_state === 'invalid';
   const statusLabel = statusError ? 'Unable to check' : !target || (browser && !status) ? 'Checking…'
     : target.mode === 'unsupported' ? 'Not available' : target.mode === 'setup_required' ? 'Setup needed'
-      : validated ? 'Session verified' : invalid ? 'Login needs updating' : 'Not verified yet';
+      : validated ? 'Last session check passed' : invalid ? 'Login needs updating' : 'Not verified yet';
   const buttonClass = 'workspace-button';
   const portal = integration === 'moengage' ? 'MoEngage' : integration === 'sms' ? 'VILPOWER' : 'Karix';
   const moeOrigin = typeof target?.identity.base_url === 'string' && /^https:\/\/dashboard(?:-\d{2})?\.moengage\.com\/?$/.test(target.identity.base_url)
