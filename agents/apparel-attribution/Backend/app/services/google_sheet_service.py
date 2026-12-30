@@ -57,6 +57,16 @@ async def finish_thread_call(function, *arguments):
         raise
 
 
+_EMAIL_COLUMNS = {
+    "send date": "Date",
+    "brand": "Brand",
+    "campaign name": "Campaign Name",
+    "track goal": "Track Goals for",
+    "campaign purchased customers online ( click through conversion )": "Campaign Purchased Customers - Online",
+    "revenue online ( click through conversion )": "Influenced Revenue - Online",
+}
+
+
 class GoogleSheetService:
     INPUT_HEADERS = (
         "Date",
@@ -188,7 +198,7 @@ class GoogleSheetService:
         no_brief_brands: set[str] = set()
         rows, warnings = self._read_worksheet(
             worksheet, warning_sent_date_from, warning_sent_date_to,
-            no_brief_brands=no_brief_brands,
+            no_brief_brands=no_brief_brands, email=worksheet_name == "Email",
         )
         return spreadsheet, worksheet, rows, warnings, no_brief_brands
 
@@ -208,16 +218,19 @@ class GoogleSheetService:
         )
 
     @staticmethod
-    def _headers(header_row) -> dict[str, int]:
+    def _headers(header_row, *, email: bool = False) -> dict[str, int]:
         headers = {}
+        required = set(_EMAIL_COLUMNS.values()) if email else ExcelService.REQUIRED_HEADERS
         for column, value in enumerate(header_row, start=1):
             header = str(value or "").strip()
+            if email:
+                header = _EMAIL_COLUMNS.get(" ".join(header.casefold().split()), "")
             if not header:
                 continue
-            if header in headers and header in ExcelService.REQUIRED_HEADERS:
+            if header in headers and header in required:
                 raise WorkbookValidationError("Duplicate required column: " + header)
             headers[header] = column
-        missing = sorted(ExcelService.REQUIRED_HEADERS - set(headers))
+        missing = sorted(required - headers.keys())
         if missing:
             raise WorkbookValidationError("Missing required columns: " + ", ".join(missing))
         return headers
@@ -229,25 +242,27 @@ class GoogleSheetService:
         warning_sent_date_to: date | None = None,
         *,
         no_brief_brands: set[str] | None = None,
+        email: bool = False,
     ) -> tuple[list[CampaignRow], list[str]]:
         values = worksheet.get("A:AF", value_render_option="FORMATTED_VALUE")
         return self._parse_values(
-            values, warning_sent_date_from, warning_sent_date_to, no_brief_brands=no_brief_brands,
+            values, warning_sent_date_from, warning_sent_date_to, no_brief_brands=no_brief_brands, email=email,
         )
 
     def _parse_values(
         self, values, warning_sent_date_from: date | None = None,
         warning_sent_date_to: date | None = None, *, start_row: int = 2,
         no_brief_brands: set[str] | None = None,
+        email: bool = False,
     ) -> tuple[list[CampaignRow], list[str]]:
         if not values:
             raise WorkbookValidationError("Google Sheet is empty")
-        headers = self._headers(values[0])
+        headers = self._headers(values[0], email=email)
         campaigns, warnings = [], []
 
         def cell(row, header):
-            index = headers[header] - 1
-            return row[index] if index < len(row) else ""
+            index = headers.get(header)
+            return row[index - 1] if index is not None and index <= len(row) else ""
 
         for row_number, row in enumerate(values[1:], start=start_row):
             input_values = {
@@ -256,7 +271,12 @@ class GoogleSheetService:
             }
             if not any(input_values.values()):
                 continue
-            if no_brief_brands is not None and input_values["Brand"] and input_values["Track Goals for"].casefold() == "no brief":
+            if email:
+                input_values["Channel"] = "Email"
+                input_values["Campaign Channel Type"] = "Online"
+            goal = input_values["Track Goals for"]
+            if (no_brief_brands is not None and input_values["Brand"]
+                    and (goal.casefold() == "no brief" or (email and not goal))):
                 no_brief_brands.add(input_values["Brand"])
             raw_date = cell(row, "Date")
             warning_in_scope = True
@@ -287,14 +307,16 @@ class GoogleSheetService:
             try:
                 campaign_date = parse_campaign_date(raw_date)
                 brand = input_values["Brand"]
-                channel = normalize_channel(cell(row, "Channel"))
-                campaign_type = normalize_campaign_type(cell(row, "Campaign Channel Type"))
+                channel = normalize_channel(input_values["Channel"])
+                campaign_type = normalize_campaign_type(input_values["Campaign Channel Type"])
                 tracking_goal = cell(row, "Track Goals for")
-                if brand.casefold() == "crocs" and input_values["Track Goals for"].casefold() == "no brief":
+                if not email and brand.casefold() == "crocs" and goal.casefold() == "no brief":
                     start_date, end_date = campaign_date, campaign_date + timedelta(days=6)
                 else:
                     start_date, end_date = parse_tracking_range(tracking_goal, campaign_date)
                 metric_value = lambda header: parse_optional_number(cell(row, header))
+                online_users = metric_value("Campaign Purchased Customers - Online")
+                online_revenue = metric_value("Influenced Revenue - Online")
                 campaigns.append(CampaignRow(
                     excel_row=row_number,
                     campaign_date=campaign_date,
@@ -306,11 +328,11 @@ class GoogleSheetService:
                     tracking_goal=tracking_goal,
                     start_date=start_date,
                     end_date=end_date,
-                    existing_unique_users=metric_value("Campaign Purchased Customers"),
-                    existing_revenue=metric_value("Influenced Revenue"),
-                    existing_online_unique_users=metric_value("Campaign Purchased Customers - Online"),
+                    existing_unique_users=online_users if email else metric_value("Campaign Purchased Customers"),
+                    existing_revenue=online_revenue if email else metric_value("Influenced Revenue"),
+                    existing_online_unique_users=online_users,
                     existing_offline_unique_users=metric_value("Campaign Purchased Customers - Offline"),
-                    existing_online_revenue=metric_value("Influenced Revenue - Online"),
+                    existing_online_revenue=online_revenue,
                     existing_offline_revenue=metric_value("Influenced Revenue - Offline"),
                 ))
             except (ValueError, TypeError, OverflowError) as exc:
@@ -326,7 +348,7 @@ class GoogleSheetService:
     ):
         def read():
             sheet = self._worksheet(spreadsheet_id, worksheet_name)
-            return self._read_worksheet(sheet, warning_sent_date_from, warning_sent_date_to)
+            return self._read_worksheet(sheet, warning_sent_date_from, warning_sent_date_to, email=worksheet_name == "Email")
         return await finish_thread_call(read)
 
     async def write_metrics(
@@ -334,17 +356,23 @@ class GoogleSheetService:
         *, overwrite_existing: bool = False,
     ) -> CampaignRow | None:
         """Return a preserved row, or None after writing. Recheck inputs immediately before the write."""
+        email = worksheet_name == "Email"
         values = ExcelService.metric_values(row.campaign_type, metrics)
+        if email:
+            # These are click-through columns, not the separate MoEngage dashboard totals.
+            values = {key: values[key] for key in (
+                "Campaign Purchased Customers - Online", "Influenced Revenue - Online",
+            )}
         def write():
             worksheet = self._worksheet(spreadsheet_id, worksheet_name)
             header_rows = worksheet.get("A1:AF1", value_render_option="FORMATTED_VALUE")
             if not header_rows:
                 raise WorkbookValidationError("Google Sheet is empty")
-            headers = self._headers(header_rows[0])
+            headers = self._headers(header_rows[0], email=email)
             current_values = worksheet.get(f"A{row.excel_row}:AF{row.excel_row}", value_render_option="FORMATTED_VALUE")
             if len(current_values) != 1:
                 raise WorkbookValidationError("The campaign row moved or was deleted; reconnect and preview before rerunning")
-            current, _ = self._parse_values([header_rows[0], current_values[0]], start_row=row.excel_row)
+            current, _ = self._parse_values([header_rows[0], current_values[0]], start_row=row.excel_row, email=email)
             if len(current) != 1 or campaign_identity(current[0]) != campaign_identity(row):
                 raise WorkbookValidationError("Campaign inputs changed during attribution; no metrics were written. Reconnect and preview again")
             if not overwrite_existing and has_complete_metrics(current[0]):

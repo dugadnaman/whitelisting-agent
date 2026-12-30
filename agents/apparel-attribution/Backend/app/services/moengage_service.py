@@ -175,6 +175,11 @@ class MoEngageService:
     def configured_brands(self) -> list[str]:
         return sorted(self.settings.moengage_ui_config.get("workspace_map", {}), key=str.casefold)
 
+    def agipl_targets(self) -> list[str]:
+        values = self.settings.moengage_ui_config.get("agipl_attribution_brand_values", {})
+        mapped = {brand.casefold() for brand in values} - {"agipl"}
+        return [brand for brand in self.configured_brands() if brand.casefold() in mapped]
+
     def execution_configured(self) -> bool:
         return bool(self.configured_brands())
 

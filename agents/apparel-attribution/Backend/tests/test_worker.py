@@ -307,6 +307,7 @@ class WorkerRegressionTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/google/connect", headers=self.headers, json={"spreadsheet_url": "https://evil.test/spreadsheets/d/" + SHEET_ID, "worksheet_name": "Mastersheet"}).status_code, 422)
         self.assertEqual(self.client.post("/api/google/connect", headers=self.headers, json={"spreadsheet_url": SHEET_URL.replace(SHEET_ID, "another_sheet_identity_1234567890"), "worksheet_name": "Mastersheet"}).status_code, 403)
         self.assertEqual(self.client.post("/api/google/connect", headers=self.headers, json={"spreadsheet_url": SHEET_URL, "worksheet_name": "Other"}).status_code, 403)
+        self.assertEqual(self.client.post("/api/google/connect", headers=self.headers, json={"spreadsheet_url": SHEET_URL, "worksheet_name": "Email"}).status_code, 403)
         previous = self.settings.google_service_account_file.read_bytes()
         key = json.loads(self.key)
         key["token_uri"] = "http://169.254.169.254/secret"
@@ -434,6 +435,78 @@ class WorkerRegressionTests(unittest.TestCase):
             {"crocs-id": (date(2026, 8, 29), date(2026, 9, 4)),
              "explicit-id": (date(2026, 9, 1), date(2026, 9, 2))},
         )
+
+    def test_approved_email_tab_previews_and_writes_only_click_metrics(self):
+        from app.config.settings import DEFAULT_SPREADSHEET_URL, spreadsheet_identity
+
+        self.service.settings.google_spreadsheet_url = DEFAULT_SPREADSHEET_URL
+        email = WorksheetFixture()
+        email.sheet.delete_rows(1, email.sheet.max_row)
+        email.title = "Email"
+        email.sheet.append([
+            "Send Date", "Brand", "Campaign Name", "Email Subject", "Track goal",
+            "Goal 1 (Purchase) Converted Users", " Total Revenue",
+            "Campaign Purchased Customers Online ( Click Through Conversion )",
+            "Revenue Online  ( Click Through Conversion )",
+        ])
+        email.sheet.append(["25-Nov-2026", "Aldo", "November email", "Offer", "Track goals from 25h till 26th Nov",
+                            88, 5500])
+        email.sheet.append(["24-Dec-2026", "Aldo", "December email", "Offer", "24th 25th Dec", 65, 4000, 7, 120])
+        email.sheet.append(["24-Dec-2026", "Aldo", "Unbriefed email", "Offer", "No brief"])
+        email.sheet.append(["24-Dec-2026", "BBW", "Missing window", "Offer", ""])
+        self.service.google._worksheet_cache[(spreadsheet_identity(DEFAULT_SPREADSHEET_URL), "Email")] = email
+        self.service.moengage.ensure_authenticated = AsyncMock()
+        fetch = AsyncMock(return_value=CampaignMetrics(3, 200, online_unique_users=3, online_revenue=200))
+        self.service.moengage.fetch_metrics = fetch
+
+        async def scenario():
+            connected = await routes.connect_google_sheet(
+                routes.SheetConnectRequest(spreadsheet_url=DEFAULT_SPREADSHEET_URL, worksheet_name="Email"), self.service,
+            )
+            preview = await routes.preview_google_sheet_campaigns(
+                connected.connection_id, brands=["Aldo"], channels=["Email"], sent_date=None,
+                sent_date_from=date(2026, 11, 25), sent_date_to=date(2026, 12, 24), limit=100, service=self.service,
+            )
+            self.assertEqual(connected.channels, ["Email"])
+            self.assertEqual(connected.brands, ["Aldo", "BBW"])
+            self.assertEqual(len(preview.warnings), 2)
+            self.assertEqual([(r["excel_row"], r["date_range"]) for r in preview.preview], [
+                (2, "2026-11-25 → 2026-11-26"), (3, "2026-12-24 → 2026-12-25"),
+            ])
+            started = await routes.start_job(StartJobRequest(
+                sheet_connection_id=connected.connection_id, brands=["Aldo"], channels=["Email"],
+                sent_date_from=date(2026, 11, 25), sent_date_to=date(2026, 12, 24),
+            ), self.service)
+            await self.service.tasks[started.job_id]
+            self.assertEqual([result.status for result in self.service.jobs[started.job_id].results], ["success", "skipped"])
+
+        with patch.object(self.service.google, "_client") as client:
+            spreadsheet = client.return_value.open_by_key.return_value
+            spreadsheet.id = spreadsheet_identity(DEFAULT_SPREADSHEET_URL)
+            spreadsheet.title = "Approved Apparel workbook"
+            spreadsheet.worksheet.return_value = email
+            asyncio.run(scenario())
+        fetch.assert_awaited_once()
+        [row] = fetch.call_args.args
+        self.assertEqual((row.campaign_name, row.campaign_id, row.campaign_type), ("November email", "", "Online"))
+        self.assertEqual(email.writes, [[{"range": "H2", "values": [[3]]}, {"range": "I2", "values": [[200]]}]])
+        self.assertEqual((email.sheet["F2"].value, email.sheet["G2"].value), (88, 5500))
+
+    def test_unmapped_agipl_target_is_not_offered_or_admitted(self):
+        self.settings.moengage_ui_config = {
+            "workspace_map": {"Aldo": "AL_IN", "BenSherman": "BenSherman_IN", "AGIPL": "AGIPL_Master_DB"},
+            "agipl_attribution_brand_values": {"Aldo": "AL"},
+        }
+        health = self.client.get("/api/health", headers=self.headers).json()
+        self.assertIn("BenSherman", health["configured_brands"])
+        self.assertEqual(health["agipl_targets"], ["Aldo"])
+        response = self.client.post("/api/jobs", headers=self.headers, json={
+            "sheet_connection_id": "connection", "brands": ["AGIPL"], "channels": ["WhatsApp"],
+            "sent_date": "2026-08-01", "agipl_attribution_brand": "BenSherman",
+        })
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("supported attribution brand", response.json()["detail"])
+        self.assertFalse(self.service.jobs)
 
     def test_email_preview_and_job_use_name_without_requiring_campaign_id(self):
         self.worksheet.sheet.append(["02/08/2026", " email ", "Aldo", "August Email", "Online", "2 - 3 Aug", ""])

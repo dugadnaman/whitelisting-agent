@@ -108,6 +108,15 @@ class Settings:
     google_worksheet_name: str = "Mastersheet"
 
     @property
+    def approved_worksheet_names(self) -> list[str]:
+        names = [self.google_worksheet_name]
+        if (self.google_spreadsheet_url
+                and spreadsheet_identity(self.google_spreadsheet_url) == spreadsheet_identity(DEFAULT_SPREADSHEET_URL)
+                and "Email" not in names):
+            names.append("Email")
+        return names
+
+    @property
     def setup_path(self) -> Path:
         return self.storage_dir / "setup.json"
 

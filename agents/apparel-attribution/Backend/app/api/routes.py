@@ -40,6 +40,7 @@ def google_config_response(service: ReportService) -> dict:
         "service_account_email": service.google.service_account_email(),
         "spreadsheet_url": service.settings.google_spreadsheet_url,
         "worksheet_name": service.settings.google_worksheet_name,
+        "worksheet_names": service.settings.approved_worksheet_names,
     }
 
 
@@ -72,6 +73,7 @@ async def health(service: ReportService = Depends(get_report_service)):
     status, _ = await service.moengage.status()
     return HealthResponse(
         status="ok", moengage_mode="api", configured_brands=service.moengage.configured_brands(),
+        agipl_targets=service.moengage.agipl_targets(),
         google_configured=service.google.configured, moengage_connected=status == "connected",
         mock_writes_enabled=False,
     )
@@ -133,10 +135,10 @@ async def connect_google_sheet(payload: SheetConnectRequest, service: ReportServ
             requested = spreadsheet_identity(payload.spreadsheet_url)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        if requested != approved or payload.worksheet_name != service.settings.google_worksheet_name:
+        if requested != approved or payload.worksheet_name not in service.settings.approved_worksheet_names:
             raise HTTPException(status_code=403, detail="Connect only to the approved Apparel sheet and worksheet; an administrator can change setup")
         try:
-            connection = await service.connect_sheet(service.settings.google_spreadsheet_url, service.settings.google_worksheet_name)
+            connection = await service.connect_sheet(service.settings.google_spreadsheet_url, payload.worksheet_name)
         except Exception as exc:
             raise HTTPException(status_code=422, detail="Could not connect to the approved sheet. Verify sharing, the worksheet title and required headers.") from exc
         return SheetConnectionResponse(
@@ -193,7 +195,7 @@ def ensure_execution(service: ReportService, brands: list[str], target: str | No
     if missing:
         raise HTTPException(status_code=422, detail="Unsupported report brands: " + ", ".join(missing))
     if any(brand.casefold() == "agipl" for brand in brands):
-        if not target or target.strip().casefold() not in supported - {"agipl"}:
+        if not target or target.strip().casefold() not in {brand.casefold() for brand in service.moengage.agipl_targets()}:
             raise HTTPException(status_code=422, detail="Choose an actual supported attribution brand other than AGIPL")
 
 

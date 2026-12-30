@@ -21,6 +21,7 @@ export type AttributionHealth = {
   status: string;
   moengage_mode: string;
   configured_brands: string[];
+  agipl_targets: string[];
   google_configured: boolean;
   moengage_connected: boolean;
   mock_writes_enabled: boolean;
@@ -32,6 +33,7 @@ export type GoogleConfiguration = {
   service_account_email: string | null;
   spreadsheet_url: string;
   worksheet_name: string;
+  worksheet_names: string[];
 };
 
 export type CampaignPreviewRow = {

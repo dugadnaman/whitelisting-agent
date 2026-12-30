@@ -163,7 +163,7 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
       setGoogle(gValue);
       if (connectionRef.current && (
         connectionRef.current.spreadsheet_url !== gValue.spreadsheet_url ||
-        connectionRef.current.worksheet_title !== gValue.worksheet_name
+        !gValue.worksheet_names.includes(connectionRef.current.worksheet_title)
       )) {
         connectionRef.current = null;
         setConnection(null);
@@ -343,20 +343,22 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
       setSavedBrands(brands);
     }
   }, [connection, health, savedBrands, brands, setSavedBrands]);
-  const targetBrands = supportedBrands.filter((brand) => brand.toLowerCase() !== 'agipl');
+  const targetBrands = health?.agipl_targets || [];
   const hasAgipl = brands.some((brand) => brand.toLowerCase() === 'agipl');
+  const availableChannels = ATTRIBUTION_CHANNELS.filter((channel) => connection?.channels.includes(channel));
+  const selectedChannels = channels.filter((channel) => availableChannels.includes(channel));
   const selection: AttributionSelection = {
-    brands, channels, sent_date_from: dateFrom, sent_date_to: dateTo,
+    brands, channels: selectedChannels, sent_date_from: dateFrom, sent_date_to: dateTo,
     ...(rowLimit ? { row_limit: Number(rowLimit) } : {}),
     ...(hasAgipl ? { agipl_attribution_brand: agiplTarget } : {}),
   };
-  const selectionKey = JSON.stringify([connection?.connection_id, brands, channels, dateFrom, dateTo, rowLimit, hasAgipl ? agiplTarget : '']);
+  const selectionKey = JSON.stringify([connection?.connection_id, brands, selectedChannels, dateFrom, dateTo, rowLimit, hasAgipl ? agiplTarget : '']);
   const currentPreview = preview?.key === selectionKey ? preview.data : null;
   const stalePreview = Boolean(preview && !currentPreview);
 
   const selectionErrors: string[] = [];
   if (!connection) selectionErrors.push('Reconnect the approved Google Sheet first.');
-  if (!channels.length) selectionErrors.push('Select at least one channel.');
+  if (!selectedChannels.length) selectionErrors.push('Select at least one channel.');
   if (connection && health && !supportedSheetBrands.length) selectionErrors.push('No brands in the approved sheet have configured MoEngage reports. Ask an Apparel admin to configure them.');
   else if (!brands.length) selectionErrors.push('Select at least one brand.');
   if (!dateFrom || !dateTo) selectionErrors.push('Choose both From and To sent dates.');
@@ -368,17 +370,22 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
   const locked = loading || Boolean(pending || pollingId || requiresRefresh || resourceErrors.jobs);
   const ready = Boolean(health && health.moengage_mode === 'api' && google?.configured && session?.status === 'connected' && !resourceErrors.health && !resourceErrors.google && !resourceErrors.session);
   const approvedUrl = google?.spreadsheet_url && /^https:\/\/docs\.google\.com\/spreadsheets\//i.test(google.spreadsheet_url) ? google.spreadsheet_url : null;
-  const allChannelsSelected = ATTRIBUTION_CHANNELS.every((c) => channels.includes(c));
+  const allChannelsSelected = availableChannels.length > 0 && selectedChannels.length === availableChannels.length;
   const allSupportedBrandsSelected = supportedSheetBrands.length > 0 && supportedSheetBrands.every((b) => brands.includes(b));
 
-  async function connectSheet() {
-    if (locked || !google?.configured || !google.spreadsheet_url || !google.worksheet_name) return;
+  async function connectSheet(worksheetName = connection?.worksheet_title || google?.worksheet_name) {
+    if (locked || !google?.configured || !google.spreadsheet_url || !worksheetName || !google.worksheet_names.includes(worksheetName)) return;
     await perform('connect', async () => {
-      setPreview(null);
-      const value = await connectAttributionSheet({ spreadsheet_url: google.spreadsheet_url, worksheet_name: google.worksheet_name });
+      const value = await connectAttributionSheet({ spreadsheet_url: google.spreadsheet_url, worksheet_name: worksheetName });
       if (!live.current) return;
+      if (connectionRef.current?.worksheet_title !== value.worksheet_title) {
+        resetFilters();
+        if (value.channels.length === 1 && value.channels[0] === 'Email') setChannels(['Email']);
+      }
+      setPreview(null);
       connectionRef.current = value;
       setConnection(value);
+      setResourceErrors((old) => { const next = { ...old }; delete next.google; return next; });
       setNotice(`Connected to ${value.spreadsheet_title} / ${value.worksheet_title}.`);
     });
   }
@@ -616,6 +623,15 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
             </div>
 
             <fieldset disabled={locked} className="mt-4 space-y-3.5">
+              {google && google.worksheet_names.length > 1 && (
+                <label className="block max-w-xs text-sm font-medium text-gray-700">
+                  Worksheet
+                  <select className={`${input} mt-1`} value={connection?.worksheet_title || google.worksheet_name}
+                    onChange={(event) => void connectSheet(event.target.value)}>
+                    {google.worksheet_names.map((name) => <option key={name}>{name}</option>)}
+                  </select>
+                </label>
+              )}
               {/* Channels */}
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2.5">
@@ -623,14 +639,15 @@ function AttributionWorkspace({ isAdmin }: { isAdmin: boolean }) {
                   <button
                     type="button"
                     className="text-xs font-medium text-brand-600 hover:underline disabled:opacity-50"
-                    onClick={() => setChannels(allChannelsSelected ? [] : [...ATTRIBUTION_CHANNELS])}
+                    disabled={!availableChannels.length}
+                    onClick={() => setChannels(allChannelsSelected ? [] : availableChannels)}
                   >
                     {allChannelsSelected ? 'Clear' : 'Select all'}
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {ATTRIBUTION_CHANNELS.map((value) => {
-                    const active = channels.includes(value);
+                  {availableChannels.map((value) => {
+                    const active = selectedChannels.includes(value);
                     return (
                       <button
                         key={value}

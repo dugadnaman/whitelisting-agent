@@ -55,6 +55,12 @@ def _clean_date_text(value: str) -> str:
     text = value.lower().strip()
     for wrong, right in TYPO_FIXES.items():
         text = text.replace(wrong, right)
+    # Human-entered ranges sometimes omit the "t" in "th" or the day separator.
+    text = re.sub(r"\b(\d{1,2})h(?=\s+(?:to|till|until)\b)", r"\1", text)
+    text = re.sub(
+        r"\b(\d{1,2}(?:st|nd|rd|th))\s+(\d{1,2}(?:st|nd|rd|th))(?=\s+[a-z])",
+        r"\1 - \2", text,
+    )
     text = ORDINAL_RE.sub("", text)
     text = re.sub(r"^track\s+goals?\s*(?:(?:from|for)\b\s*)?:?\s*", "", text)
     text = re.sub(r"\b(mon|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b", "", text)

@@ -10,6 +10,7 @@ class HealthResponse(BaseModel):
     status: str
     moengage_mode: str
     configured_brands: list[str]
+    agipl_targets: list[str]
     google_configured: bool = False
     moengage_connected: bool = False
     mock_writes_enabled: bool = False

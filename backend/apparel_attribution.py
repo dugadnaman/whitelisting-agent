@@ -246,13 +246,13 @@ async def google_connect(payload: SheetRequest, worker: Gateway = Depends(gatewa
         if config_response.status_code != 200:
             return worker.response(config_response)
         config = worker.safe_json(config_response)
-        if not isinstance(config, dict) or not config.get("configured") or not config.get("spreadsheet_url") or not config.get("worksheet_name"):
+        if not isinstance(config, dict) or not config.get("configured") or not config.get("spreadsheet_url") or not isinstance(config.get("worksheet_names"), list):
             raise HTTPException(503, "The approved Apparel sheet has not been configured")
         try:
             approved_id = sheet_id(config["spreadsheet_url"])
         except ValueError:
             raise HTTPException(503, "The approved Apparel sheet has not been configured") from None
-        if sheet_id(payload.spreadsheet_url) != approved_id or payload.worksheet_name != config["worksheet_name"]:
+        if sheet_id(payload.spreadsheet_url) != approved_id or payload.worksheet_name not in config["worksheet_names"]:
             raise HTTPException(403, "Connect only the approved Apparel sheet and worksheet")
     return worker.response(await worker.request("POST", "google/connect", json=payload.model_dump(mode="json")))
 

@@ -46,7 +46,7 @@ class ReportService:
     def assert_approved_connection(self, connection: SheetConnection) -> None:
         if (not self.settings.google_spreadsheet_url
                 or connection.spreadsheet_id != spreadsheet_identity(self.settings.google_spreadsheet_url)
-                or connection.worksheet_title != self.settings.google_worksheet_name):
+                or connection.worksheet_title not in self.settings.approved_worksheet_names):
             raise ValueError("Reconnect to the approved Apparel sheet and worksheet")
 
     def _prune_memory(self) -> None:
