@@ -60,22 +60,22 @@ test('Tata product paths, subdomains, queries and runtime variables remain intac
 test('cached WhatsApp drafts and preview payloads normalize URL buttons without changing source text or phone/reply actions', () => {
   const draft = {
     template_name: 'cached_offer', body: 'Visit https://u3.mnge.co/{{1}}', raw_source: 'Source https://example.com',
-    media_file: 'https://cdn.example.com/image.png', button_type: 'URL', button_url: 'https://u3.mnge.co/{{2}}',
+    media_file: 'https://cdn.example.com/image.png', button_type: 'URL', button_url: 'https://www.tatacapital.com/{{2}}',
     buttons: [
       { type: 'URL', text: 'Explore', url: 'https://example.com/<offer>' },
       { type: 'PHONE_NUMBER', text: 'Call', phone_number: '+911234567890', url: 'unchanged' },
       { type: 'QUICK_REPLY', text: 'Yes', url: 'unchanged' },
     ],
   };
-  const normalized = normalizeWhatsAppCtas(draft, 'wealth');
-  assert.equal(normalized.button_url, `${TATA_CTA_URL}{{2}}`);
+  const normalized = normalizeWhatsAppCtas(draft);
+  assert.equal(normalized.button_url, 'https://u3.mnge.co/{{2}}');
   assert.equal(normalized.buttons[0].url, draft.buttons[0].url);
   assert.equal(normalized.buttons[1], draft.buttons[1]);
   assert.equal(normalized.buttons[2], draft.buttons[2]);
   for (const key of ['body', 'raw_source', 'media_file']) assert.equal(normalized[key], draft[key]);
-  assert.equal(draft.button_url, 'https://u3.mnge.co/{{2}}');
-  assert.equal(normalizeWhatsAppCtas(normalized, 'wealth').buttons[0].url, normalized.buttons[0].url);
-  for (const account of ['apparel', 'bajaj']) assert.equal(normalizeWhatsAppCtas(draft, account), draft);
+  assert.equal(draft.button_url, 'https://www.tatacapital.com/{{2}}');
+  assert.equal(normalizeWhatsAppCtas(normalized).button_url, normalized.button_url);
+  assert.equal(normalizeWhatsAppCtas({ button_type: 'URL', button_url: 'https://u3.mnge.co/offer/{{1}}' }).button_url, 'https://u3.mnge.co/offer/{{1}}');
 });
 
 test('RCS draft previews and every carousel card resolve destinations independently', () => {

@@ -1,6 +1,7 @@
 import type { JiraRcsDraft, JiraWhatsAppDraft } from './api';
 
 export const TATA_CTA_URL = 'https://www.tatacapital.com/';
+export const WHATSAPP_CTA_BASE = 'https://u3.mnge.co/';
 const TATA_ACCOUNTS: Record<string, true> = { tata: true, tcl_promo: true, tcl_trans: true, tchfl: true, wealth: true, moneyfy: true };
 const CTA_VARIABLE_PATTERN = /\{\{[^{}]+\}\}|<[^<>]+>|\[[^\[\]]+\]|\{[^{}]+\}|#[a-zA-Z0-9_\-]+#/g;
 
@@ -31,13 +32,28 @@ export function isUrlCta(type?: string): boolean {
   return ['URL', 'OPEN_URL', 'URL_ACTION'].includes((type || 'URL').toUpperCase());
 }
 
-export function normalizeWhatsAppCtas<T extends JiraWhatsAppDraft>(draft: T, account: string): T {
-  if (!isTataAccount(account)) return draft;
+export function resolveWhatsAppCtaUrl(url: string | null | undefined): string {
+  const value = (url || '').trim();
+  const token = value.match(CTA_VARIABLE_PATTERN)?.[0];
+  if (!value || value === token) return WHATSAPP_CTA_BASE + value;
+  if (!/^https?:\/\//i.test(value)) return value;
+  try {
+    const host = new URL(value).hostname.replace(/\.$/, '');
+    if (host === 'tatacapital.com' || host.endsWith('.tatacapital.com')) {
+      return WHATSAPP_CTA_BASE + (token || '');
+    }
+  } catch {
+    // Keep invalid input visible so destination validation can reject it.
+  }
+  return value;
+}
+
+export function normalizeWhatsAppCtas<T extends JiraWhatsAppDraft>(draft: T): T {
   return {
     ...draft,
-    ...(isUrlCta(draft.button_type) ? { button_url: resolveCtaUrl(draft.button_url, account) } : {}),
+    ...(isUrlCta(draft.button_type) ? { button_url: resolveWhatsAppCtaUrl(draft.button_url) } : {}),
     ...(draft.buttons ? { buttons: draft.buttons.map((button) => isUrlCta(button.type)
-      ? { ...button, url: resolveCtaUrl(button.url, account) } : button) } : {}),
+      ? { ...button, url: resolveWhatsAppCtaUrl(button.url) } : button) } : {}),
   };
 }
 

@@ -38,7 +38,7 @@ import { newRcsTemplateName, normalizeNewTemplateName, WHITELIST_NAME_HINT } fro
 import { destinationAccountLabel, destinationLabel } from '@/lib/destination';
 import { SmsDltReview, smsDltDraft } from '@/components/sms-dlt';
 import { useWhitelistingConnection } from '@/components/connection-workflow';
-import { TATA_CTA_URL, isUrlCta, normalizeWhatsAppCtas, normalizeRcsCtas, resolveCtaUrl } from '@/lib/cta';
+import { TATA_CTA_URL, WHATSAPP_CTA_BASE, isUrlCta, normalizeWhatsAppCtas, normalizeRcsCtas, resolveCtaUrl, resolveWhatsAppCtaUrl } from '@/lib/cta';
 import { CAMPAIGN_NAME_HINT, campaignRowName, normalizeCampaignFields, normalizeCampaignName, requireCampaignName } from '@/lib/campaign-name';
 import type { SmsDltDraft } from '@/lib/api';
 import { BRIEF_SMS_PAGE_SIZE, BRIEF_SMS_REVIEW_LIMIT, matchingBriefSmsIndices, briefSmsPage, selectBriefSmsIndices, selectedBriefSmsDrafts } from '@/lib/brief-sms';
@@ -230,7 +230,7 @@ export default function JiraBriefsPage() {
   const smsPage = useMemo(() => briefSmsPage(matchingSmsIndices, smsPageNumber), [matchingSmsIndices, smsPageNumber]);
   useEffect(() => {
     // Migrate cached editable drafts once, without rewriting name/URL keystrokes.
-    setWaTemplates((drafts) => drafts.map((draft) => normalizeWhatsAppCtas({ ...draft, template_name: normalizeNewTemplateName(draft.template_name) }, account)));
+    setWaTemplates((drafts) => drafts.map((draft) => normalizeWhatsAppCtas({ ...draft, template_name: normalizeNewTemplateName(draft.template_name) })));
     setRcsTemplates((drafts) => drafts.map((draft) => normalizeRcsCtas({ ...draft, template_name: normalizeNewTemplateName(draft.template_name) }, account)));
   }, []);
   const [selectedWa, setSelectedWa] = useTabState<Set<number>>('briefs_selected_wa', new Set());
@@ -285,7 +285,7 @@ export default function JiraBriefsPage() {
   const [commentBusy, setCommentBusy] = useState(false);
   const commentBusyRef = useRef(false);
   const [commentError, setCommentError] = useState<string | null>(null);
-  const effectiveWaTemplates = useMemo(() => waTemplates.map((draft) => normalizeWhatsAppCtas(draft, targetAccount)), [waTemplates, targetAccount]);
+  const effectiveWaTemplates = useMemo(() => waTemplates.map(normalizeWhatsAppCtas), [waTemplates]);
   const effectiveRcsTemplates = useMemo(() => rcsTemplates.map((draft) => normalizeRcsCtas(selectedRcsDraft(draft), targetAccount)), [rcsTemplates, targetAccount]);
   const previewPayload = useMemo(() => ({
     account: targetAccount,
@@ -641,7 +641,7 @@ export default function JiraBriefsPage() {
           window.history.replaceState({}, '', url.toString());
         }
       }
-      const waList = (data.whatsapp_templates || []).map((draft) => normalizeWhatsAppCtas(draft, account));
+      const waList = (data.whatsapp_templates || []).map(normalizeWhatsAppCtas);
       const rcsList = (data.rcs_templates || []).map((draft) => normalizeRcsCtas(draft, account));
       const smsList = data.sms_templates || [];
       setWaTemplates(waList);
@@ -1188,7 +1188,7 @@ export default function JiraBriefsPage() {
             ? [{ type: draft.button_type, text: draft.button_text || '', url: draft.button_url || undefined, phone_number: draft.button_phone || undefined }]
             : []);
       if (!currentButtons[btnIdx]) {
-        currentButtons[btnIdx] = { type: 'URL', text: 'Explore Now', url: TATA_CTA_URL };
+        currentButtons[btnIdx] = { type: 'URL', text: 'Explore Now', url: WHATSAPP_CTA_BASE };
       }
       currentButtons[btnIdx] = { ...currentButtons[btnIdx], ...patch };
       const waBtnText = patch.text ?? patch.label;
@@ -1215,13 +1215,13 @@ export default function JiraBriefsPage() {
             ? [{ type: draft.button_type, text: draft.button_text || '', url: draft.button_url || undefined, phone_number: draft.button_phone || undefined }]
             : []);
       if (currentButtons.length < 3) {
-        currentButtons.push({ type: 'URL', text: 'Explore Now', url: TATA_CTA_URL });
+        currentButtons.push({ type: 'URL', text: 'Explore Now', url: WHATSAPP_CTA_BASE });
       }
       draft.buttons = currentButtons;
       if (currentButtons.length === 1) {
         draft.button_type = 'URL';
         draft.button_text = 'Explore Now';
-        draft.button_url = TATA_CTA_URL;
+        draft.button_url = WHATSAPP_CTA_BASE;
       }
       next[waIdx] = draft;
       return next;
@@ -1385,7 +1385,7 @@ export default function JiraBriefsPage() {
           media_attachment_id: wa.media_attachment_id,
           action_type: wa.button_type || 'URL',
           action_label: wa.button_text || 'Check Offer',
-          action_url: wa.button_url || TATA_CTA_URL,
+          action_url: resolveWhatsAppCtaUrl(wa.button_url),
           variables: wa.variables || [],
           raw_source: wa.raw_source,
           source_ref: wa.source_ref, source_file: wa.source_file, source_sheet: wa.source_sheet, source_cell: wa.source_cell,
@@ -2741,7 +2741,7 @@ export default function JiraBriefsPage() {
                                                     type="text"
                                                     value={btn.url || ''}
                                                     onChange={(e) => updateWaButton(idx, bIdx, { url: e.target.value })}
-                                                    placeholder={TATA_CTA_URL}
+                                                    placeholder={WHATSAPP_CTA_BASE}
                                                     disabled={btn.type === 'QUICK_REPLY'}
                                                     className="w-full text-sm px-2 py-1.5 border border-gray-300 rounded-lg bg-white disabled:bg-gray-100 font-mono text-sm"
                                                   />
@@ -2764,7 +2764,7 @@ export default function JiraBriefsPage() {
                                     <div key={bIdx} className="flex flex-wrap items-center gap-2 text-xs">
                                       <span className="text-gray-400 font-medium">{(wa.buttons && wa.buttons.length > 1) ? `CTA ${bIdx + 1}:` : 'CTA Button:'}</span>
                                       <span className="px-3 py-1 rounded-lg bg-gray-50 text-brand-700 font-medium border border-gray-200/60 break-all">
-                                        {('label' in btn && btn.label) || btn.text || 'Check Offer'} {isUrlCta(btn.type) ? `(${resolveCtaUrl(btn.url, targetAccount)})` : btn.type === 'PHONE_NUMBER' && 'phone_number' in btn ? `(${btn.phone_number || ''})` : ''}
+                                        {('label' in btn && btn.label) || btn.text || 'Check Offer'} {isUrlCta(btn.type) ? `(${resolveWhatsAppCtaUrl(btn.url)})` : btn.type === 'PHONE_NUMBER' && 'phone_number' in btn ? `(${btn.phone_number || ''})` : ''}
                                       </span>
                                     </div>
                                   ))}

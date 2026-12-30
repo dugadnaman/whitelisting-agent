@@ -68,7 +68,7 @@ class ReportService:
 
     async def connect_sheet(self, spreadsheet_url: str, worksheet_name: str) -> SheetConnection:
         warning_sent_date_from, warning_sent_date_to = previous_completed_week()
-        spreadsheet, worksheet, rows, warnings = await self.google.connect(
+        spreadsheet, worksheet, rows, warnings, no_brief_brands = await self.google.connect(
             spreadsheet_url,
             worksheet_name,
             warning_sent_date_from,
@@ -82,7 +82,7 @@ class ReportService:
             spreadsheet_title=spreadsheet.title,
             worksheet_title=worksheet.title,
             row_count=len(rows),
-            brands=sorted({row.brand for row in rows}),
+            brands=sorted({row.brand for row in rows} | no_brief_brands),
             channels=sorted({row.channel for row in rows}),
             campaign_types=sorted({row.campaign_type for row in rows}),
             sent_dates=sorted({row.campaign_date for row in rows}, reverse=True),

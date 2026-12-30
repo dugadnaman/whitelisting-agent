@@ -418,6 +418,17 @@ class WorkerRegressionTests(unittest.TestCase):
             self.assertIn(",7,5,2,450,300,150,", response.text)
         asyncio.run(scenario())
 
+    def test_sheet_lists_no_brief_brand_without_making_it_runnable(self):
+        self.worksheet.title = "Mastersheet"
+        self.worksheet.sheet.append(["02/08/2026", "SMS", "Crocs", "No brief campaign", "Online", "No Brief", "crocs-id"])
+        with patch.object(self.service.google, "_client") as client:
+            spreadsheet = client.return_value.open_by_key.return_value
+            spreadsheet.worksheet.return_value = self.worksheet
+            connection = asyncio.run(self.service.connect_sheet(SHEET_URL, "Mastersheet"))
+        self.assertIn("Crocs", connection.brands)
+        self.assertEqual(connection.row_count, 2)
+        self.assertTrue(all(row.brand != "Crocs" for row in connection.campaigns))
+
     def test_email_preview_and_job_use_name_without_requiring_campaign_id(self):
         self.worksheet.sheet.append(["02/08/2026", " email ", "Aldo", "August Email", "Online", "2 - 3 Aug", ""])
         self.worksheet.sheet.append(["02/08/2026", "Email", "Aldo", "", "Online", "2 - 3 Aug", ""])

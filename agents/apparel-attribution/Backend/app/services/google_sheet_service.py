@@ -185,10 +185,12 @@ class GoogleSheetService:
             worksheet = spreadsheet.worksheet(worksheet_name)
         except gspread.WorksheetNotFound as exc:
             raise WorkbookValidationError(f"Worksheet {worksheet_name!r} was not found") from exc
+        no_brief_brands: set[str] = set()
         rows, warnings = self._read_worksheet(
-            worksheet, warning_sent_date_from, warning_sent_date_to
+            worksheet, warning_sent_date_from, warning_sent_date_to,
+            no_brief_brands=no_brief_brands,
         )
-        return spreadsheet, worksheet, rows, warnings
+        return spreadsheet, worksheet, rows, warnings, no_brief_brands
 
     async def connect(
         self,
@@ -225,13 +227,18 @@ class GoogleSheetService:
         worksheet,
         warning_sent_date_from: date | None = None,
         warning_sent_date_to: date | None = None,
+        *,
+        no_brief_brands: set[str] | None = None,
     ) -> tuple[list[CampaignRow], list[str]]:
         values = worksheet.get("A:AF", value_render_option="FORMATTED_VALUE")
-        return self._parse_values(values, warning_sent_date_from, warning_sent_date_to)
+        return self._parse_values(
+            values, warning_sent_date_from, warning_sent_date_to, no_brief_brands=no_brief_brands,
+        )
 
     def _parse_values(
         self, values, warning_sent_date_from: date | None = None,
         warning_sent_date_to: date | None = None, *, start_row: int = 2,
+        no_brief_brands: set[str] | None = None,
     ) -> tuple[list[CampaignRow], list[str]]:
         if not values:
             raise WorkbookValidationError("Google Sheet is empty")
@@ -249,6 +256,8 @@ class GoogleSheetService:
             }
             if not any(input_values.values()):
                 continue
+            if no_brief_brands is not None and input_values["Brand"] and input_values["Track Goals for"].casefold() == "no brief":
+                no_brief_brands.add(input_values["Brand"])
             raw_date = cell(row, "Date")
             warning_in_scope = True
             if warning_sent_date_from and warning_sent_date_to:
