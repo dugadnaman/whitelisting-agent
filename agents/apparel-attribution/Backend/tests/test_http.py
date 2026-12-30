@@ -55,11 +55,11 @@ class HttpAttributionTests(unittest.TestCase):
             data = {"attributes": {"Sale_Array": self.attributes, "MOE_EMAIL_CLICK": self.email_attributes}[event]}
         elif path.endswith("/behavior"):
             self.payloads.append(json.loads(request.content))
-            data = {"request_id": "b" * 24}
+            data = {"request_id": f"{len(self.payloads):024x}"}
         elif path.endswith("/status"):
             data = {"status": self.state}
         elif path.endswith("/results"):
-            query = self.payloads[-1]
+            query = self.payloads[int(path.split("/")[-2], 16) - 1]
             filters = query["events"][0]["actions"][0]["c_at_trigger_seg_v2"]["included_filters"]["filters"][0]["attributes"]["filters"]
             online_buyers = [{"a", "b"}, {"a", "b", "c", "d", "e", "f", "g"}]
             offline_buyers = [{"f", "h", "i"}, {"f", "g", "h", "i", "j"}]
@@ -99,6 +99,58 @@ class HttpAttributionTests(unittest.TestCase):
             self.assertEqual(delivery["attributes"]["filters"][0]["value"], ["readable-campaign"])
             self.assertEqual(payload["timerange"]["end"], "2026-10-04 23:59:59")
 
+
+    def test_overall_queries_overlap_with_at_most_two_in_flight(self):
+        async def run():
+            in_flight = peak = 0
+
+            async def provider(request):
+                nonlocal in_flight, peak
+                if not request.url.path.endswith("/status"):
+                    return self.provider(request)
+                in_flight += 1
+                peak = max(peak, in_flight)
+                try:
+                    await asyncio.sleep(0)
+                    return self.provider(request)
+                finally:
+                    in_flight -= 1
+
+            service = MoEngageService(self.settings, session_loader=lambda: self.config,
+                                      transport=httpx.MockTransport(provider))
+            result = await service.fetch_metrics(replace(self.row, campaign_type="Overall"))
+            self.assertEqual(result, CampaignMetrics(10, 44824, 7, 5, 44424, 400))
+            self.assertEqual(peak, 2)
+            self.assertEqual(len(self.payloads), 5)
+
+        asyncio.run(run())
+
+    def test_expired_query_session_stops_the_other_in_flight_query(self):
+        async def run():
+            started = asyncio.Event()
+            stopped = asyncio.Event()
+
+            async def provider(request):
+                path = request.url.path
+                if not path.endswith("/status"):
+                    return self.provider(request)
+                if int(path.split("/")[-2], 16) == 1:
+                    started.set()
+                    try:
+                        await asyncio.Future()
+                    finally:
+                        stopped.set()
+                await started.wait()
+                return httpx.Response(401, json={})
+
+            service = MoEngageService(self.settings, session_loader=lambda: self.config,
+                                      transport=httpx.MockTransport(provider))
+            with self.assertRaises(MoEngageAuthenticationError):
+                await asyncio.wait_for(service.fetch_metrics(replace(self.row, campaign_type="Overall")), timeout=1)
+            self.assertTrue(stopped.is_set())
+            self.assertEqual(len(self.payloads), 2)
+
+        asyncio.run(run())
 
     def test_distinct_purchasers_and_revenue_for_each_type_and_delivery_channel(self):
         for channel in ("SMS", "WhatsApp", "RCS"):
@@ -238,4 +290,4 @@ class HttpAttributionTests(unittest.TestCase):
         self.settings.moengage_query_timeout_seconds = 0.01
         with self.assertRaises(MoEngageError):
             asyncio.run(self.service().fetch_metrics(self.row))
-        self.assertEqual(len(self.payloads), 1)
+        self.assertEqual(len(self.payloads), 2)

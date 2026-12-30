@@ -324,8 +324,18 @@ class MoEngageService:
             )
             async def typed(kind):
                 query_row = replace(row, campaign_type=kind)
-                users = await self._query(client, query_row, "unique_users", attributes, email_campaign_name_attribute)
-                revenue = await self._query(client, query_row, "total_revenue", attributes, email_campaign_name_attribute)
+                # Keep a two-query ceiling; campaigns and workspace switches stay serial.
+                tasks = tuple(
+                    asyncio.create_task(self._query(client, query_row, metric, attributes, email_campaign_name_attribute))
+                    for metric in ("unique_users", "total_revenue")
+                )
+                try:
+                    users, revenue = await asyncio.gather(*tasks)
+                except BaseException:
+                    for task in tasks:
+                        task.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
+                    raise
                 return self._typed_metrics(kind, users, revenue)
             try:
                 if row.campaign_type == "Overall":

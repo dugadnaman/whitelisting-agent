@@ -194,7 +194,8 @@ class ProviderBoundaryTests(unittest.TestCase):
             case.state = state
             with self.subTest(state=state), self.assertRaises(MoEngageError):
                 asyncio.run(case.service().fetch_metrics(case.row))
-            self.assertEqual(len(case.payloads), 1)
+            self.assertEqual(len(case.payloads), 2)
+            self.assertEqual(sum(path.endswith("/results") for path in case.calls), 0)
 
     def test_iso_source_dates_are_not_reinterpreted_as_day_first(self):
         sheet = fixtures.WorksheetFixture()
