@@ -741,12 +741,15 @@ def _resolve_body_variables(components: list, client: str = "bajaj", fix_grammar
                 if not isinstance(comp.get("example"), dict):
                     comp["example"] = {}
                 example = comp["example"]
-                if "body_text" not in example or not example.get("body_text"):
-                    example["body_text"] = [auto_samples]
-                    logger.info(
-                        "Auto-normalized text and generated %d body variable sample(s)",
-                        len(auto_samples),
-                    )
+                supplied = example.get("body_text")
+                rows = [row for row in supplied if isinstance(row, list)] if isinstance(supplied, list) else []
+                example["body_text"] = [
+                    [
+                        row[index] if index < len(row) and isinstance(row[index], str) and row[index].strip() else fallback
+                        for index, fallback in enumerate(auto_samples)
+                    ]
+                    for row in rows
+                ] if rows else [auto_samples]
 
         # HEADER text component with variables
         elif ctype == "HEADER" and comp.get("format") == "TEXT":
@@ -868,13 +871,9 @@ def _is_duplicate_or_exists_error(err: object) -> bool:
         return True
     if "there is already" in s and "content for this template" in s:  # Meta duplicate content
         return True
-    if "template with this name" in s and "already exists" in s:
-        return True
     if "duplicate template" in s:
         return True
-    if "2388042" in s or "2388043" in s:  # Meta API error subcodes for duplicate template
-        return True
-    return False
+    return s.strip() == "2388024"  # Meta: Content in This Language Already Exists
 
 
 def _duplicate_body(components: list | str) -> str:
@@ -992,13 +991,11 @@ def _evaluate_portal_create_response(
             "reconnect Karix Auth Sync after mobile OTP login for portal sessions, "
             "or update this account's Official WABA API Token."
         )
-    elif resp.status_code in (400, 409) and isinstance(data, dict) and _is_duplicate_or_exists_error(data):
-        return _resolve_existing_template_result(payload, c, attempt, data, data)
-    elif resp.status_code not in (200, 201):
+    elif resp.status_code not in (200, 201, 400, 409):
         error = f"Karix creation returned HTTP {resp.status_code}. Check the template list before trying again."
     elif isinstance(data, dict) and _is_duplicate_or_exists_error(data):
         return _resolve_existing_template_result(payload, c, attempt, data, data)
-    elif _provider_failure(data):
+    elif resp.status_code in (400, 409) or _provider_failure(data):
         if any(marker in str(data).lower() for marker in ("uploaded media handle is invalid", "check the handle provided", "2494102")):
             error = "Karix rejected the media handle for this account. Reattach the original creative and verify the selected account's Karix session; no replacement media was submitted."
         else:

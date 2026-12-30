@@ -4060,8 +4060,8 @@ def _jira_whatsapp_components(wa: dict, account: str) -> list[dict]:
     if footer_text and footer_text.lower() not in body_text.lower():
         body_text = f"{body_text}\n\n{footer_text}".strip()
     body_vars = wa.get("variables") or re.findall(r"\{\{(\d+)\}\}", body_text)
-    sample_vals = [str(v) for v in (wa.get("sample_values") or []) if str(v).strip()]
-    if body_vars and not sample_vals:
+    sample_vals = [str(v).strip() if v is not None else "" for v in (wa.get("sample_values") or [])]
+    if body_vars and not any(sample_vals):
         from submission_client import normalize_whatsapp_text_variables
 
         _, sample_vals = normalize_whatsapp_text_variables(body_text, client=account)

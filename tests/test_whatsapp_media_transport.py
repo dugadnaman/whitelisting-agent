@@ -454,6 +454,43 @@ def test_portal_media_scope_and_embedded_bytes(provider, monkeypatch, account, f
     assert body["components"][0] == {"type": "HEADER", "format": fmt, "example": {"header_handle": ["4::local-portal-handle"]}}
 
 
+@pytest.mark.parametrize("portal", [False, True])
+@pytest.mark.parametrize("supplied", [[], ["Asha"], ["Asha", "", "https://example.com/details"]])
+def test_jira_tchfl_body_sends_an_example_for_every_variable(provider, monkeypatch, portal, supplied):
+    from api import _jira_whatsapp_components
+
+    if portal:
+        portal_credentials(monkeypatch, "TCHFL")
+    text = "Hi {{1}},\n\nThe indicative amount associated with your loan facility is ₹{{2}}.\n\nView applicable terms here: {{3}}\n\nT&C apply."
+    components = _jira_whatsapp_components({"body": text, "sample_values": supplied}, "tchfl")
+    result = submit(submission(*components, account="tchfl", category="UTILITY"))
+    assert result.status == SubmissionStatus.SUBMITTED
+    call, = create_calls(provider)
+    body, = json.loads(multipart(call)["request"].get_payload(decode=True) if portal else call[2])["components"]
+    assert body["text"] == text
+    samples, = body["example"]["body_text"]
+    assert len(samples) == 3 and all(samples)
+    if supplied:
+        assert samples[0] == "Asha"
+    if len(supplied) == 3:
+        assert samples[2] == "https://example.com/details"
+
+
+@pytest.mark.parametrize("http", [200, 400, 409])
+def test_meta_missing_example_is_not_a_duplicate(provider, monkeypatch, http):
+    portal_credentials(monkeypatch, "TCHFL")
+    message = 'Message template "components" param is missing expected field(s): component of type BODY is missing expected field(s) (example)'
+    provider.routes["/portal/create"] = (http, {
+        "status": "failure",
+        "reason": {"error": {"code": 100, "error_subcode": 2388043, "message": message}},
+    })
+    result = submit(submission(account="tchfl"))
+    assert result.status == SubmissionStatus.FAILED
+    assert result.provider_ref_id is None
+    assert result.error == message
+    assert [call[1] for call in provider.calls] == ["/portal/create"]
+
+
 def test_named_and_repeated_placeholders_get_one_sample_per_variable(provider):
     result = submit(submission({"type": "BODY", "text": "Dear <name>, <name> can claim {offer}."}))
     assert result.status == SubmissionStatus.SUBMITTED

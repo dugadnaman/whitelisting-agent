@@ -83,7 +83,7 @@ def test_unverified_nested_duplicate_stays_failed_for_each_destination(provider,
     if portal:
         portal_credentials(monkeypatch, account.upper())
     path = "/portal/create" if portal else f"/official/local-{account.upper()}-waba"
-    response = {"response": {"error": {"error_subcode": 2388043,
+    response = {"response": {"error": {"error_subcode": 2388024,
                 "error_user_msg": "There is already English content for this template."}}}
     provider.routes[path] = (400, response)
     provider.routes["/portal/getAllTemplates"] = (200, {"Success": {"templates": []}})
