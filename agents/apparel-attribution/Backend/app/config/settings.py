@@ -73,6 +73,7 @@ DEFAULT_UI_CONFIG = {
         "CIS": "AL_IN",
         "VS": "VS_IN",
         "BBW": "BBW_IN",
+        "BenSherman": "BenSherman_IN",
         "Crocs": "CROCS_IN",
         "R&B": "RB_IN",
         "CK": "CharlesKeith_IN",
