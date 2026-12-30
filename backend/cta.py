@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 
 
 TATA_CTA_URL = "https://www.tatacapital.com/"
+WHATSAPP_CTA_BASE = "https://u3.mnge.co/"
 _TATA_ACCOUNTS = {"tata", "tcl_promo", "tcl_trans", "tchfl", "wealth", "moneyfy"}
 
 
@@ -40,6 +41,24 @@ def resolve_cta_url(url: str, client: str) -> str:
     return url
 
 
+def resolve_whatsapp_cta_url(url: str) -> str:
+    """Use MoEngage for WhatsApp defaults and Tata Capital URL buttons."""
+    url = url.strip()
+    if not url or CTA_VARIABLE_PATTERN.fullmatch(url):
+        return WHATSAPP_CTA_BASE + url
+    try:
+        parsed = urlsplit(url)
+        host = (parsed.hostname or "").rstrip(".")
+        if parsed.scheme in {"http", "https"} and (
+            host == "tatacapital.com" or host.endswith(".tatacapital.com")
+        ):
+            variable = CTA_VARIABLE_PATTERN.search(url)
+            return WHATSAPP_CTA_BASE + (variable.group() if variable else "")
+    except ValueError:
+        pass
+    return url
+
+
 def ensure_dynamic_cta_url(url: str) -> str:
     """Keep the supplied destination prefix and require a runtime URL variable."""
     url = url.strip()
@@ -50,13 +69,11 @@ def ensure_dynamic_cta_url(url: str) -> str:
     return f"{url}{{{{1}}}}"
 
 
-def normalize_whatsapp_cta_buttons(buttons: list, client: str) -> None:
-    """Require account-matched dynamic URL buttons and concrete Meta samples."""
+def normalize_whatsapp_cta_buttons(buttons: list) -> None:
+    """Require dynamic WhatsApp URL buttons and destination-matched Meta samples."""
     for button in buttons:
         if isinstance(button, dict) and str(button.get("type") or "").upper() == "URL":
-            raw_url = resolve_cta_url(str(button.get("url") or ""), client)
-            if not raw_url:
-                continue
+            raw_url = resolve_whatsapp_cta_url(str(button.get("url") or ""))
             was_dynamic = bool(CTA_VARIABLE_PATTERN.search(raw_url))
             url = CTA_VARIABLE_PATTERN.sub("{{1}}", ensure_dynamic_cta_url(raw_url))
             button["url"] = url

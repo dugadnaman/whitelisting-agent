@@ -125,7 +125,7 @@ def test_parse_jira_brief_end_to_end_removes_cta_from_wa_body():
     # Whitelisting drafts always expose a dynamic URL, even when the source is static.
     assert wa["button_type"] == "URL"
     assert wa["button_text"] == "Check Your Offer"
-    assert wa["button_url"] == "https://www.tatacapital.com/{{1}}"
+    assert wa["button_url"] == "https://u3.mnge.co/{{1}}"
 
 
 def test_cta_variable_extraction_and_stripping():

@@ -102,7 +102,7 @@ def examples(value, button=False):
                 text(item, "example", 2048)
 
 
-def components(items, original, account):
+def components(items, original):
     if not isinstance(items, list) or len(items) > 4:
         fail("components must be an array of at most four components")
     result, seen = [], set()
@@ -123,7 +123,7 @@ def components(items, original, account):
                 fail("BUTTONS only accepts buttons")
             buttons(data.get("buttons"))
             from cta import normalize_whatsapp_cta_buttons
-            normalize_whatsapp_cta_buttons(data["buttons"], account)
+            normalize_whatsapp_cta_buttons(data["buttons"])
         elif "buttons" in data:
             fail("buttons only belong to BUTTONS")
         if kind == "HEADER":
@@ -203,7 +203,7 @@ def apply_template_overrides(submissions, patches, channel, account):
                 fail("unsupported category")
             if "components" in patch:
                 old_header = next((c for c in submission.components if c.type == "HEADER"), None)
-                patch["components"] = components(patch["components"], submission.components, account)
+                patch["components"] = components(patch["components"], submission.components)
                 new_header = next((c for c in patch["components"] if c.type == "HEADER"), None)
                 if new_header != old_header:
                     submission.aspect_ratio_blocked = False

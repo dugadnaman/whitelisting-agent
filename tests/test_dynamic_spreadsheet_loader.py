@@ -115,8 +115,8 @@ def test_sheet_url_ctas_are_dynamic_with_samples_and_reimport_is_idempotent(tmp_
     submission = submissions[0]
     buttons = _component(submission, "BUTTONS").buttons
     assert buttons[0] == {
-        "type": "URL", "text": "View", "url": "https://www.tatacapital.com/offers/{{1}}",
-        "example": [sample if variable else "https://www.tatacapital.com/offers/sample"],
+        "type": "URL", "text": "View", "url": "https://u3.mnge.co/{{1}}",
+        "example": ["https://u3.mnge.co/sample"],
     }
     if schema == "components":
         assert buttons[1:] == [

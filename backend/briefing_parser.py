@@ -22,7 +22,7 @@ from typing import Any
 
 import openpyxl
 
-from cta import TATA_CTA_URL, ensure_dynamic_cta_url, resolve_cta_url
+from cta import TATA_CTA_URL, ensure_dynamic_cta_url, resolve_cta_url, resolve_whatsapp_cta_url
 from campaign_names import normalize_campaign_name
 from jira_client import MEDIA_CACHE_DIR, download_jira_attachment
 
@@ -366,16 +366,20 @@ def extract_and_strip_cta(
     existing_btn_text: str | None = None,
     existing_btn_url: str | None = None,
     existing_footer: str | None = None,
+    *,
+    whatsapp: bool = False,
 ) -> tuple[str, str, str, str | None]:
     """
     Identify and extract the Call-to-Action (CTA) line from a message body,
     removing it from the body text and placing it cleanly into button_text and button_url.
     T&Cs apply and disclaimers remain inside the message body — we never emit a FOOTER component.
-    Tata CTAs use first-party destinations, defaulting to the Tata Capital homepage.
+    WhatsApp and other channels apply their own CTA destination policies.
     """
     if not body:
         fallback_body = existing_footer.strip() if existing_footer and existing_footer.strip() else ""
-        return fallback_body, existing_btn_text or "Check Offer", resolve_cta_url(existing_btn_url or DEFAULT_CTA_URL, "tata"), None
+        url = existing_btn_url or DEFAULT_CTA_URL
+        url = resolve_whatsapp_cta_url(url) if whatsapp else resolve_cta_url(url, "tata")
+        return fallback_body, existing_btn_text or "Check Offer", url, None
 
     from cta import separate_inline_cta_instructions
 
@@ -709,7 +713,8 @@ def extract_and_strip_cta(
             clean_body = f"{clean_body}\n\n{ef}".strip()
 
     final_btn_text = extracted_btn_text or "Check Offer"
-    final_url = resolve_cta_url(existing_btn_url if existing_btn_url and existing_btn_url != DEFAULT_CTA_URL else (extracted_url or DEFAULT_CTA_URL), "tata")
+    url = existing_btn_url if existing_btn_url and existing_btn_url != DEFAULT_CTA_URL else (extracted_url or DEFAULT_CTA_URL)
+    final_url = resolve_whatsapp_cta_url(url) if whatsapp else resolve_cta_url(url, "tata")
 
     return clean_body, final_btn_text, final_url, None
 
@@ -907,6 +912,8 @@ def decompose_content(
     neighbor_cta: str | None = None,
     summary: str = "",
     use_ai: bool = True,
+    *,
+    whatsapp: bool = False,
 ) -> dict[str, Any]:
     """
     Decompose any raw template content into structured, ready-to-whitelist components.
@@ -985,6 +992,7 @@ def decompose_content(
         existing_btn_text=button_text,
         existing_btn_url=button_url,
         existing_footer=footer_text,
+        whatsapp=whatsapp,
     )
     lang = detect_language(clean_body)
     cat = detect_category(summary or header_text or "", clean_body)
@@ -1968,7 +1976,9 @@ def _parse_sheet_copy_blocks(
                 for copy in split_multi_campaign_cell(row[column]):
                     normalized = re.sub(r"(?im)^(\s*body)\s*$", r"\1:", copy)
                     cta = ctas[column] if column < len(ctas) else None
-                    decomp = decompose_content(normalized, neighbor_cta=cta, use_ai=use_ai)
+                    decomp = decompose_content(
+                        normalized, neighbor_cta=cta, use_ai=use_ai, whatsapp=campaign_channel == "WA",
+                    )
                     items.append({
                         "channel": campaign_channel, "text": decomp["body"], "raw_text": copy,
                         "header": decomp["header_text"], "button_text": decomp["button_text"],
@@ -2301,15 +2311,15 @@ def _parse_raw_sheet_rows(
                     ):
                         neighbor_header = top_c
                 copies = split_multi_campaign_cell(clean_cell)
+                row_chan = _normalize_channel_tag(row[0]) if (row and row[0]) else None
                 for copy_idx, copy_text in enumerate(copies):
                     decomp = decompose_content(
                         copy_text,
                         explicit_header=neighbor_header,
                         neighbor_cta=neighbor_cta,
                         use_ai=use_ai,
+                        whatsapp=(sheet_chan or row_chan) == "WA",
                     )
-
-                    row_chan = _normalize_channel_tag(row[0]) if (row and row[0]) else None
                     item_dict = {
                         "channel": sheet_chan or row_chan or ("RCS" if decomp.get("header_text") else "WA"),
                         "text": decomp["body"],
@@ -2721,7 +2731,7 @@ def extract_templates_from_docx_file(docx_path: str | Path, use_ai: bool = False
                 if is_new_wa and current_wa:
                     combined = "\n".join(current_wa).strip()
                     if valid_copy(combined):
-                        decomp = decompose_content(combined, use_ai=use_ai)
+                        decomp = decompose_content(combined, use_ai=use_ai, whatsapp=chan == "WA")
                         items.append({
                             "channel": chan,
                             "header": decomp["header_text"],
@@ -2738,7 +2748,7 @@ def extract_templates_from_docx_file(docx_path: str | Path, use_ai: bool = False
             if current_wa:
                 combined = "\n".join(current_wa).strip()
                 if valid_copy(combined):
-                    decomp = decompose_content(combined, use_ai=use_ai)
+                    decomp = decompose_content(combined, use_ai=use_ai, whatsapp=chan == "WA")
                     items.append({
                         "channel": chan,
                         "header": decomp["header_text"],
@@ -3934,6 +3944,7 @@ def parse_jira_brief(
             norm_text,
             existing_btn_text=cta_text,
             existing_btn_url=cta_url,
+            whatsapp=c_chan in ("WA", "WHATSAPP"),
         )
         if not all_ctas and (swcm_btn_text or (swcm_btn_url and swcm_btn_url != DEFAULT_CTA_URL)):
             all_ctas = [{"type": "URL", "label": swcm_btn_text or "Explore Now", "url": swcm_btn_url or DEFAULT_CTA_URL}]
@@ -4112,6 +4123,7 @@ def parse_jira_brief(
                     existing_btn_text=item.get("button_text"),
                     existing_btn_url=item.get("button_url"),
                     existing_footer=item.get("footer"),
+                    whatsapp=True,
                 )
             )
 
@@ -4342,10 +4354,10 @@ def parse_jira_brief(
     # Apply the same URL policy to every extraction path, including SWCM and carousels.
     for draft in wa_drafts:
         if draft.button_type.upper() == "URL" and draft.button_url:
-            draft.button_url = ensure_dynamic_cta_url(resolve_cta_url(draft.button_url, "tata"))
+            draft.button_url = ensure_dynamic_cta_url(resolve_whatsapp_cta_url(draft.button_url))
         for button in draft.buttons:
             if button.get("type", "URL").upper() == "URL" and button.get("url"):
-                button["url"] = ensure_dynamic_cta_url(resolve_cta_url(button["url"], "tata"))
+                button["url"] = ensure_dynamic_cta_url(resolve_whatsapp_cta_url(button["url"]))
     for draft in rcs_drafts:
         if draft.action_type.upper() == "URL":
             draft.action_url = ensure_dynamic_cta_url(resolve_cta_url(draft.action_url, "tata"))

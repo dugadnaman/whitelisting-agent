@@ -55,7 +55,7 @@ def test_restarted_adf_numbering_keeps_four_messages_and_shared_creative(tmp_pat
     for index, draft in enumerate(drafts, 1):
         assert f"App message {index}:" in draft["body"]
         assert draft["body"].startswith("Hi {{1}}")
-        assert draft["button_url"] == "https://www.tatacapital.com/{{1}}"
+        assert draft["button_url"] == "https://u3.mnge.co/{{1}}"
         assert draft["header_type"] == "IMAGE"
         assert draft["media_file"] == str(creative)
         assert draft["media_attachment_id"] == "local-image"

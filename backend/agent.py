@@ -15,6 +15,7 @@ from typing import Any
 from activity_tracker import log_activity
 from auth import TATA_SUB_ACCOUNTS
 from config import _load_env_file
+from cta import normalize_whatsapp_cta_buttons
 from db import init_database
 from db_queue import create_job_with_tasks, record_task_result
 from grammar_checker import lint_and_fix_body
@@ -392,6 +393,8 @@ def tool_diagnose_and_fix(
     fixed_header = remediation["fixed_header"]
     fixed_footer = remediation["fixed_footer"]
     fixed_buttons = remediation["fixed_buttons"]
+    if channel.lower() == "whatsapp" and fixed_buttons:
+        normalize_whatsapp_cta_buttons(fixed_buttons)
     fixed_category = remediation["fixed_category"]
     warnings = remediation["issues_detected"]
 

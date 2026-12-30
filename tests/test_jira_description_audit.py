@@ -82,7 +82,7 @@ def test_campaign_columns_and_ragged_split_test_rows_preserve_both_channels():
     assert [draft["text"] for draft in parsed.sms_templates] == sms
     assert len(parsed.whatsapp_templates) == 2
     assert all(draft["body"].startswith("Dear {{1}}") for draft in parsed.whatsapp_templates)
-    assert all(draft["button_url"].startswith("https://www.tatacapital.com/app") for draft in parsed.whatsapp_templates)
+    assert all(draft["button_url"] == "https://u3.mnge.co/{{1}}" for draft in parsed.whatsapp_templates)
     assert all("Database" not in draft["body"] for draft in parsed.whatsapp_templates)
 
 

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from config import get_waba_id
 from models import TemplateComponent, TemplateSubmission
-from cta import TATA_CTA_URL, normalize_whatsapp_cta_buttons, separate_inline_cta_instructions
+from cta import WHATSAPP_CTA_BASE, normalize_whatsapp_cta_buttons, separate_inline_cta_instructions
 from campaign_names import normalize_campaign_name
 
 logger = logging.getLogger(__name__)
@@ -31,47 +31,19 @@ def infer_whatsapp_cta(text: str, client: str = "bajaj") -> tuple[str, str, str]
     t_lower = text.lower()
     is_tata = (client or "").lower() in _TATA_GROUP
 
+    label = "Apply Now"
     if is_tata:
-        base_domain = "https://www.tatacapital.com"
-        if any(w in t_lower for w in ("home loan", "housing", "property")):
-            return (
-                "Check Rates",
-                f"{base_domain}/home-loan.html/{{{{1}}}}",
-                f"{base_domain}/home-loan.html",
-            )
-        elif any(w in t_lower for w in ("business loan", "enterprise", "msme")):
-            return (
-                "Apply Business",
-                f"{base_domain}/business-loan.html/{{{{1}}}}",
-                f"{base_domain}/business-loan.html",
-            )
-        elif any(w in t_lower for w in ("vehicle", "car", "2-wheeler", "bike")):
-            return (
-                "Explore Vehicle",
-                f"{base_domain}/vehicle-loan.html/{{{{1}}}}",
-                f"{base_domain}/vehicle-loan.html",
-            )
-        elif any(w in t_lower for w in ("eligibility", "eligible", "check offer")):
-            return (
-                "Check Eligibility",
-                f"{base_domain}/personal-loan.html/{{{{1}}}}",
-                f"{base_domain}/personal-loan.html",
-            )
-        elif any(w in t_lower for w in ("claim", "pre-approved", "pre approved", "exclusive")):
-            return (
-                "Claim Your Offer",
-                f"{base_domain}/personal-loan.html/{{{{1}}}}",
-                f"{base_domain}/personal-loan.html",
-            )
-        else:
-            return (
-                "Apply Now",
-                f"{base_domain}/personal-loan.html/{{{{1}}}}",
-                f"{base_domain}/personal-loan.html",
-            )
-    else:
-        base_domain = "https://www.tatacapital.com"
-        return "Apply Now", f"{base_domain}/personal-loan.html/{{{{1}}}}", f"{base_domain}/personal-loan.html"
+        for words, candidate in (
+            (("home loan", "housing", "property"), "Check Rates"),
+            (("business loan", "enterprise", "msme"), "Apply Business"),
+            (("vehicle", "car", "2-wheeler", "bike"), "Explore Vehicle"),
+            (("eligibility", "eligible", "check offer"), "Check Eligibility"),
+            (("claim", "pre-approved", "pre approved", "exclusive"), "Claim Your Offer"),
+        ):
+            if any(word in t_lower for word in words):
+                label = candidate
+                break
+    return label, WHATSAPP_CTA_BASE + "{{1}}", WHATSAPP_CTA_BASE + "sample"
 
 
 def parse_single_cell_whatsapp_block(cell_text: str, client: str = "bajaj") -> dict:
@@ -87,8 +59,8 @@ def parse_single_cell_whatsapp_block(cell_text: str, client: str = "bajaj") -> d
             "header": None,
             "body": "",
             "button_text": "Apply Now",
-            "button_url": f"{TATA_CTA_URL}{{{{1}}}}" if client.lower() in _TATA_GROUP else "https://1kx.in/{{1}}",
-            "button_example": "https://www.tatacapital.com",
+            "button_url": WHATSAPP_CTA_BASE + "{{1}}",
+            "button_example": WHATSAPP_CTA_BASE + "sample",
         }
 
     lines = [line.strip() for line in separate_inline_cta_instructions(cell_text).splitlines() if line.strip()]
@@ -222,13 +194,13 @@ def normalize_whatsapp_template_name(name: str) -> str:
 
 
 
-def _normalize_whatsapp_buttons(components: list, client: str) -> list:
+def _normalize_whatsapp_buttons(components: list) -> list:
     """Apply the same URL CTA policy at import and at final submission."""
     for component in components:
         kind = component.get("type") if isinstance(component, dict) else component.type
         if str(kind or "").upper() == "BUTTONS":
             buttons = component.get("buttons", []) if isinstance(component, dict) else component.buttons
-            normalize_whatsapp_cta_buttons(buttons or [], client)
+            normalize_whatsapp_cta_buttons(buttons or [])
     return components
 
 
@@ -272,7 +244,7 @@ def _row_to_submission(row: dict, client: str = "bajaj") -> TemplateSubmission:
         language=row.get("language") or _template_cell_language(body),
         category=row.get("category", "MARKETING"),
         waba_id=row.get("waba_id") or _resolve_row_waba(c_client, {}),
-        components=_normalize_whatsapp_buttons(components, c_client) if channel == "whatsapp" else components,
+        components=_normalize_whatsapp_buttons(components) if channel == "whatsapp" else components,
         source_ref=source_ref,
     )
 
@@ -550,7 +522,7 @@ def _dynamic_row_to_submission(
         button = {
             "type": "URL",
             "text": (button_text or "Check Offer")[:25],
-            "url": button_url or (TATA_CTA_URL if client.lower() in _TATA_GROUP else "https://u3.mnge.co/"),
+            "url": button_url or WHATSAPP_CTA_BASE,
         }
         if row.get("button_url_example"):
             button["example"] = [row["button_url_example"]]
@@ -575,7 +547,7 @@ def _dynamic_row_to_submission(
         language=language,
         category=category,
         waba_id=_resolve_row_waba(client, waba_cache),
-        components=[TemplateComponent(**component) for component in _normalize_whatsapp_buttons(components, client)],
+        components=[TemplateComponent(**component) for component in _normalize_whatsapp_buttons(components)],
         source_ref=template_name,
     )
 
@@ -1009,7 +981,7 @@ def _build_single_cell_card_submission(
         language=_template_cell_language(block, declared=language, source_ref=source_ref),
         category=detect_category(scope, block),
         waba_id=_resolve_row_waba(client, waba_cache),
-        components=[TemplateComponent(**component) for component in _normalize_whatsapp_buttons(components, client)],
+        components=[TemplateComponent(**component) for component in _normalize_whatsapp_buttons(components)],
         source_ref=source_ref,
     )
 

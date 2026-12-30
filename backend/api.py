@@ -4077,11 +4077,7 @@ def _jira_whatsapp_components(wa: dict, account: str) -> list[dict]:
         btn_type = (wa.get("button_type") or "NONE").upper().strip()
         btn_text = (wa.get("button_text") or "").strip()
         btn_url = (wa.get("button_url") or "").strip()
-        if not btn_url:
-            from cta import TATA_CTA_URL
-
-            btn_url = TATA_CTA_URL
-        if btn_type == "URL" and (btn_url or btn_text):
+        if btn_type == "URL":
             btn_list.append({"type": "URL", "text": btn_text or "Check Offer", "url": btn_url})
         elif btn_type in ("QUICK_REPLY", "QUICKREPLY") and btn_text:
             btn_list.append({"type": "QUICK_REPLY", "text": btn_text})
@@ -4093,7 +4089,7 @@ def _jira_whatsapp_components(wa: dict, account: str) -> list[dict]:
     if btn_list:
         from cta import normalize_whatsapp_cta_buttons
 
-        normalize_whatsapp_cta_buttons(btn_list, account)
+        normalize_whatsapp_cta_buttons(btn_list)
         comps.append({"type": "BUTTONS", "buttons": btn_list})
     return comps
 

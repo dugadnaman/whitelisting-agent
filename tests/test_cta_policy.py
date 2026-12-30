@@ -42,7 +42,7 @@ def test_destination_policy_does_not_hide_malformed_input(url):
     assert resolve_cta_url(url, "tata") == url
 
 
-def test_whatsapp_replaces_tracker_samples_and_keeps_other_actions():
+def test_whatsapp_replaces_tata_destinations_and_samples_but_keeps_campaign_links():
     buttons = [
         {"type": "URL", "text": "Apply", "url": "https://u3.mnge.co/{{1}}",
          "example": ["https://u3.mnge.co/old-campaign"]},
@@ -52,12 +52,13 @@ def test_whatsapp_replaces_tracker_samples_and_keeps_other_actions():
         {"type": "QUICK_REPLY", "text": "Later"},
     ]
     original = deepcopy(buttons)
-    normalize_whatsapp_cta_buttons(buttons, "tcl_promo")
-    assert buttons[0]["url"] == "https://www.tatacapital.com/{{1}}"
-    assert buttons[0]["example"] == ["https://www.tatacapital.com/sample"]
-    assert buttons[1:] == original[1:]
+    normalize_whatsapp_cta_buttons(buttons)
+    assert buttons[0] == original[0]
+    assert buttons[1]["url"] == "https://u3.mnge.co/{{1}}"
+    assert buttons[1]["example"] == ["https://u3.mnge.co/sample"]
+    assert buttons[2:] == original[2:]
     normalized = deepcopy(buttons)
-    normalize_whatsapp_cta_buttons(buttons, "tcl_promo")
+    normalize_whatsapp_cta_buttons(buttons)
     assert buttons == normalized
 
 
@@ -73,7 +74,7 @@ def test_jira_preview_and_whatsapp_final_payload_agree_on_destination():
     preview = _jira_whatsapp_components(draft, "tcl_promo")
     payload = _resolve_body_variables(deepcopy(preview), client="tcl_promo", fix_grammar=False)
     assert preview == payload
-    assert preview[-1]["buttons"][0]["url"] == "https://www.tatacapital.com/{{1}}"
+    assert preview[-1]["buttons"][0]["url"] == "https://u3.mnge.co/campaign/{{1}}"
     assert draft == original
 
 
@@ -87,7 +88,7 @@ def test_tata_submission_boundary_normalizes_direct_components_without_touching_
     ]
     result = _resolve_body_variables(deepcopy(components), client="tata", fix_grammar=False)
     assert result[0]["text"] == body
-    assert result[1]["buttons"][0]["url"] == "https://www.tatacapital.com/{{1}}"
+    assert result[1]["buttons"][0]["url"] == "https://u3.mnge.co/campaign{{1}}"
     other = _resolve_body_variables(deepcopy(components), client="bajaj", fix_grammar=False)
     assert other[1]["buttons"][0]["url"] == "https://u3.mnge.co/campaign{{1}}"
 

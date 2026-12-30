@@ -362,8 +362,8 @@ def test_outgoing_url_buttons_are_dynamic_and_explicit_samples_survive(provider,
     assert body["components"][:2] == payload.components[:2]
     buttons = body["components"][2]["buttons"]
     assert buttons[:2] == [
-        {"type": "URL", "text": "View", "url": "https://www.tatacapital.com/offers{{1}}", "example": ["https://www.tatacapital.com/offerssample"]},
-        {"type": "URL", "text": "Personal offer", "url": "https://www.tatacapital.com/{{1}}", "example": ["https://www.tatacapital.com/my-offer"]},
+        {"type": "URL", "text": "View", "url": "https://u3.mnge.co/{{1}}", "example": ["https://u3.mnge.co/sample"]},
+        {"type": "URL", "text": "Personal offer", "url": "https://u3.mnge.co/{{1}}", "example": ["https://u3.mnge.co/sample"]},
     ]
     assert buttons[2:] == payload.components[2]["buttons"][2:]
     assert payload.components[2]["buttons"][0]["url"] == "https://www.tatacapital.com/offers"
@@ -393,8 +393,8 @@ def test_jira_button_labels_reach_provider_as_text(provider, monkeypatch, portal
         payload.components = [TemplateComponent(**component) for component in payload.components]
     if static_url:
         buttons[0]["url"] = original[0]["url"] = "https://www.tatacapital.com/my-offer"
-    expected_url = original[0]["url"] + "{{1}}" if static_url else original[0]["url"]
-    expected_sample = original[0]["url"] + "sample" if static_url else original[0]["example"][0]
+    expected_url = "https://u3.mnge.co/{{1}}"
+    expected_sample = "https://u3.mnge.co/sample"
     result = client.submit_template(payload, client=payload.client, fix_grammar=False)
     assert result.status == SubmissionStatus.SUBMITTED
     calls = create_calls(provider)
