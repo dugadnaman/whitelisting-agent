@@ -290,7 +290,10 @@ class GoogleSheetService:
                 channel = normalize_channel(cell(row, "Channel"))
                 campaign_type = normalize_campaign_type(cell(row, "Campaign Channel Type"))
                 tracking_goal = cell(row, "Track Goals for")
-                start_date, end_date = parse_tracking_range(tracking_goal, campaign_date)
+                if brand.casefold() == "crocs" and input_values["Track Goals for"].casefold() == "no brief":
+                    start_date, end_date = campaign_date, campaign_date + timedelta(days=6)
+                else:
+                    start_date, end_date = parse_tracking_range(tracking_goal, campaign_date)
                 metric_value = lambda header: parse_optional_number(cell(row, header))
                 campaigns.append(CampaignRow(
                     excel_row=row_number,

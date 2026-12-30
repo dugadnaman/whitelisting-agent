@@ -418,16 +418,22 @@ class WorkerRegressionTests(unittest.TestCase):
             self.assertIn(",7,5,2,450,300,150,", response.text)
         asyncio.run(scenario())
 
-    def test_sheet_lists_no_brief_brand_without_making_it_runnable(self):
+    def test_crocs_no_brief_uses_seven_inclusive_days_only_for_crocs(self):
         self.worksheet.title = "Mastersheet"
-        self.worksheet.sheet.append(["02/08/2026", "SMS", "Crocs", "No brief campaign", "Online", "No Brief", "crocs-id"])
+        self.worksheet.sheet.append(["29/08/2026", "SMS", "Crocs", "No brief campaign", "Offline", "No Brief", "crocs-id"])
+        self.worksheet.sheet.append(["29/08/2026", "SMS", "Aldo", "No brief campaign", "Offline", "No Brief", "aldo-id"])
+        self.worksheet.sheet.append(["29/08/2026", "SMS", "Crocs", "Explicit brief", "Offline", "1 - 2 Sep", "explicit-id"])
         with patch.object(self.service.google, "_client") as client:
             spreadsheet = client.return_value.open_by_key.return_value
             spreadsheet.worksheet.return_value = self.worksheet
             connection = asyncio.run(self.service.connect_sheet(SHEET_URL, "Mastersheet"))
         self.assertIn("Crocs", connection.brands)
-        self.assertEqual(connection.row_count, 2)
-        self.assertTrue(all(row.brand != "Crocs" for row in connection.campaigns))
+        self.assertEqual(connection.row_count, 4)
+        self.assertEqual(
+            {row.campaign_id: (row.start_date, row.end_date) for row in connection.campaigns if row.brand == "Crocs"},
+            {"crocs-id": (date(2026, 8, 29), date(2026, 9, 4)),
+             "explicit-id": (date(2026, 9, 1), date(2026, 9, 2))},
+        )
 
     def test_email_preview_and_job_use_name_without_requiring_campaign_id(self):
         self.worksheet.sheet.append(["02/08/2026", " email ", "Aldo", "August Email", "Online", "2 - 3 Aug", ""])
